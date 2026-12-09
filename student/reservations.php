@@ -27,11 +27,7 @@ $accountData = [
 <body class="student-portal student-reservations-page">
     <a class="portal-skip-link" href="#my-reservations-main">Skip to my reservations</a>
     <div class="portal-shell">
-        <header class="portal-header">
-            <svg class="portal-mark" width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M5 8h9a6 6 0 0 1 6 6v15a9 9 0 0 0-6-2H5V8Z" stroke="currentColor" stroke-width="2"/><path d="M31 8h-5a6 6 0 0 0-6 6v15a9 9 0 0 1 6-2h5V8Z" stroke="currentColor" stroke-width="2"/></svg>
-            <div class="portal-identity"><span class="portal-brand">Student Portal</span><span class="portal-context">University Digital Library</span></div>
-            <nav class="student-account-nav" aria-label="Student navigation"><a href="books.php">Book catalog</a><a href="reservations.php" aria-current="page">My Reservations</a></nav>
-        </header>
+        <?php $studentNavActive = 'reservations'; require __DIR__ . '/partials/navbar.php'; ?>
         <main id="my-reservations-main" class="catalog-main">
             <div class="catalog-heading"><h1>My Reservations</h1></div>
             <p class="my-reservations-preview">Mock account · Changes reset on reload and do not update other preview pages.</p>

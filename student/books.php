@@ -25,10 +25,7 @@ function escapeCatalogText(string $value): string
 <body class="student-portal catalog-page">
     <a class="portal-skip-link" href="#catalog-main">Skip to catalog</a>
     <div class="portal-shell">
-        <header class="portal-header">
-            <svg class="portal-mark" width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M5 8h9a6 6 0 0 1 6 6v15a9 9 0 0 0-6-2H5V8Z" stroke="currentColor" stroke-width="2"/><path d="M31 8h-5a6 6 0 0 0-6 6v15a9 9 0 0 1 6-2h5V8Z" stroke="currentColor" stroke-width="2"/></svg>
-            <div class="portal-identity"><span class="portal-brand">Student Portal</span><span class="portal-context">University Digital Library</span></div>
-        </header>
+        <?php $studentNavActive = 'catalog'; require __DIR__ . '/partials/navbar.php'; ?>
         <main id="catalog-main" class="catalog-main">
             <div class="catalog-heading">
                 <h1>Book catalog</h1>

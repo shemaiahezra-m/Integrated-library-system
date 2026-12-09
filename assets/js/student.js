@@ -228,3 +228,45 @@
     });
     render();
 })();
+
+// Shared navbar: mobile disclosure plus native account dropdown behavior.
+(() => {
+    const navbar = document.querySelector('[data-student-navbar]');
+    if (!navbar) return;
+    const toggle = navbar.querySelector('.student-navbar-toggle');
+    const links = navbar.querySelector('.student-navbar-links');
+    const account = navbar.querySelector('.student-account-dropdown');
+    const summary = account.querySelector('summary');
+    const mobile = window.matchMedia('(max-width: 760px)');
+
+    function setMenuOpen(open) {
+        navbar.classList.toggle('is-menu-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        if (!open) account.open = false;
+    }
+    toggle.hidden = false;
+    navbar.setAttribute('data-navigation-ready', '');
+    toggle.addEventListener('click', () => setMenuOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('click', event => {
+        if (!account.contains(event.target)) account.open = false;
+        if (mobile.matches && !navbar.contains(event.target)) setMenuOpen(false);
+    });
+    account.addEventListener('focusout', event => {
+        if (!account.contains(event.relatedTarget)) account.open = false;
+    });
+    navbar.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        if (account.open) { account.open = false; summary.focus(); event.preventDefault(); }
+        else if (mobile.matches && toggle.getAttribute('aria-expanded') === 'true') {
+            setMenuOpen(false); toggle.focus(); event.preventDefault();
+        }
+    });
+    links.addEventListener('click', event => {
+        if (event.target.closest('a') && mobile.matches) setMenuOpen(false);
+    });
+    mobile.addEventListener('change', () => {
+        const focusInsideLinks = links.contains(document.activeElement);
+        setMenuOpen(false);
+        if (mobile.matches && focusInsideLinks) toggle.focus();
+    });
+})();
