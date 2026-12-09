@@ -67,3 +67,35 @@
         });
     });
 })();
+
+// Dashboard-only interactions; all management actions remain previews.
+(() => {
+    const filter = document.getElementById('dashboard-reservation-filter');
+    if (!filter) return;
+    const rows = Array.from(document.querySelectorAll('[data-reservation-status]'));
+    const count = document.getElementById('dashboard-reservation-count');
+    const notice = document.getElementById('admin-preview-status');
+    function filterReservations() {
+        let visible = 0;
+        rows.forEach(row => {
+            row.hidden = filter.value !== 'all' && row.dataset.reservationStatus !== filter.value;
+            if (!row.hidden) visible += 1;
+        });
+        count.textContent = `${visible} ${visible === 1 ? 'reservation' : 'reservations'} · Mock records`;
+    }
+    filter.parentElement.hidden = false;
+    filter.addEventListener('change', filterReservations);
+    document.getElementById('review-pending').addEventListener('click', () => {
+        filter.value = 'Pending';
+        filterReservations();
+        filter.focus({ preventScroll: true });
+    });
+    document.querySelectorAll('[data-admin-preview]').forEach(button => {
+        button.addEventListener('click', () => {
+            notice.textContent = `${button.dataset.adminPreview} is not implemented yet. This dashboard uses mock data; no changes have been made.`;
+            notice.hidden = false;
+        });
+    });
+    window.addEventListener('pageshow', filterReservations);
+    filterReservations();
+})();
