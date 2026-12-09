@@ -65,3 +65,16 @@
         toggle.setAttribute('aria-pressed', 'false');
     });
 })();
+
+// Reservation preview is independent of the login form above.
+(() => {
+    const button = document.getElementById('reserve-book');
+    const status = document.getElementById('reservation-status');
+    if (!button || !status || Number(button.dataset.available) <= 0) return;
+
+    button.disabled = false;
+    button.addEventListener('click', () => {
+        status.textContent = 'Preview only. No reservation has been made. Reservation services will be connected later.';
+        status.hidden = false;
+    });
+})();
