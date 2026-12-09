@@ -1,0 +1,15 @@
+{
+  "info": {"name": "Integrated Library System API", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable": [{"key": "base_url", "value": "http://localhost/SIA%20-%20Machine%208/Integrated-library-system"}],
+  "item": [
+    {"name": "Current session", "request": {"method": "GET", "url": "{{base_url}}/api/auth.php"}},
+    {"name": "Student login", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"action\":\"student_login\",\"identifier\":\"2026-0142\",\"password\":\"password\"}"}, "url": "{{base_url}}/api/auth.php"}},
+    {"name": "List books", "request": {"method": "GET", "url": "{{base_url}}/api/books.php"}},
+    {"name": "Availability", "request": {"method": "GET", "url": "{{base_url}}/api/availability.php"}},
+    {"name": "My reservations", "request": {"method": "GET", "url": "{{base_url}}/api/reservations.php"}},
+    {"name": "Create reservation", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"book_id\":1}"}, "url": "{{base_url}}/api/reservations.php"}},
+    {"name": "Admin login", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"action\":\"admin_login\",\"identifier\":\"admin\",\"password\":\"password\"}"}, "url": "{{base_url}}/api/auth.php"}},
+    {"name": "Admin reservations", "request": {"method": "GET", "url": "{{base_url}}/api/reservations.php"}},
+    {"name": "Approve reservation", "request": {"method": "PATCH", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"id\":1,\"status\":\"Approved\"}"}, "url": "{{base_url}}/api/reservations.php"}}
+  ]
+}

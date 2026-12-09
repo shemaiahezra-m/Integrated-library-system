@@ -1,84 +1,11 @@
 <?php
-// Temporary catalog records; keep IDs and fields aligned with book-details.php.
-// This array can later be populated from REST API responses.
-$books = [
-    ['id' => 1, 'title' => 'Ways of Reading', 'author' => 'Elena Reyes', 'category' => 'Literature & critical studies', 'total' => 8, 'available' => 3, 'cover' => 'reading'],
-    ['id' => 2, 'title' => 'The Living Landscape', 'author' => 'Daniel Santos', 'category' => 'Environmental studies', 'total' => 5, 'available' => 0, 'cover' => 'landscape'],
-];
-$categories = array_values(array_unique(array_column($books, 'category')));
-sort($categories);
-function escapeCatalogText(string $value): string
-{
-    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
-?>
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Browse and search the University Digital Library book catalog.">
-    <title>Book catalog · Student Portal</title>
-    <link href="../assets/css/student.css" rel="stylesheet">
-    <script src="../assets/js/student.js" defer></script>
-</head>
-<body class="student-portal catalog-page">
-    <a class="portal-skip-link" href="#catalog-main">Skip to catalog</a>
-    <div class="portal-shell">
-        <?php $studentNavActive = 'catalog'; require __DIR__ . '/partials/navbar.php'; ?>
-        <main id="catalog-main" class="catalog-main">
-            <div class="catalog-heading">
-                <h1>Book catalog</h1>
-                <p class="catalog-preview">Mock collection · Illustrative covers</p>
-            </div>
-            <form id="catalog-filters" class="catalog-filters" role="search" aria-label="Search the book catalog">
-                <div class="catalog-search-field">
-                    <label class="form-label" for="catalog-search">Search by title or author</label>
-                    <input class="form-control" id="catalog-search" type="search" placeholder="Enter a title or author" autocomplete="off" aria-controls="catalog-collection" disabled>
-                </div>
-                <div class="catalog-category-field">
-                    <label class="form-label" for="catalog-category">Category</label>
-                    <select class="form-control" id="catalog-category" aria-controls="catalog-collection" disabled>
-                        <option value="">All categories</option>
-                        <?php foreach ($categories as $category): ?>
-                            <option value="<?= escapeCatalogText($category) ?>"><?= escapeCatalogText($category) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <button class="portal-primary-button catalog-search-button" type="submit" disabled>Search</button>
-            </form>
-            <noscript><p class="reservation-note">Enable JavaScript to search and filter. All books are shown below.</p></noscript>
-            <div class="catalog-results-bar">
-                <p id="catalog-result-count" role="status" aria-live="polite" aria-atomic="true"><?= count($books) ?> books</p>
-                <button id="catalog-clear" class="catalog-clear" type="button" hidden>Clear filters</button>
-            </div>
-            <ul id="catalog-collection" class="catalog-collection" aria-label="Books">
-                <?php foreach ($books as $book): ?>
-                    <li class="catalog-entry" data-title="<?= escapeCatalogText($book['title']) ?>" data-author="<?= escapeCatalogText($book['author']) ?>" data-category="<?= escapeCatalogText($book['category']) ?>">
-                        <article aria-labelledby="catalog-title-<?= $book['id'] ?>">
-                            <div class="catalog-cover-stage">
-                                <div class="detail-cover detail-cover--<?= escapeCatalogText($book['cover']) ?>" role="img" aria-label="Illustrative cover of <?= escapeCatalogText($book['title']) ?>">
-                                    <span class="detail-cover-title" aria-hidden="true"><?= escapeCatalogText($book['title']) ?></span>
-                                    <span class="detail-cover-art" aria-hidden="true"></span>
-                                    <span class="detail-cover-author" aria-hidden="true"><?= escapeCatalogText($book['author']) ?></span>
-                                </div>
-                            </div>
-                            <div class="catalog-entry-info">
-                                <h2 id="catalog-title-<?= $book['id'] ?>"><?= escapeCatalogText($book['title']) ?></h2>
-                                <p class="catalog-author"><?= escapeCatalogText($book['author']) ?></p>
-                                <p class="availability-status<?= $book['available'] === 0 ? ' availability-status--unavailable' : '' ?>"><span class="availability-dot" aria-hidden="true"></span><?= $book['available'] > 0 ? 'Available' : 'Currently unavailable' ?></p>
-                                <p class="catalog-copy-count"><?= $book['available'] ?> of <?= $book['total'] ?> copies available</p>
-                                <a class="catalog-details-link" href="book-details.php?id=<?= $book['id'] ?>" aria-label="View details for <?= escapeCatalogText($book['title']) ?>">View Details<svg width="20" height="18" viewBox="0 0 24 20" fill="none" aria-hidden="true"><path d="M3 10h17m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.5"/></svg></a>
-                            </div>
-                        </article>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-            <section id="catalog-empty" class="catalog-empty" aria-labelledby="catalog-empty-title" hidden>
-                <h2 id="catalog-empty-title">No matching books.</h2>
-                <p>Try another title or author, or clear your filters.</p>
-            </section>
-        </main>
-    </div>
-</body>
-</html>
+require_once __DIR__ . '/../config/auth.php';
+$student = requireStudent();
+$query = trim((string) ($_GET['q'] ?? ''));
+$category = trim((string) ($_GET['category'] ?? ''));
+$sql = 'SELECT b.*, a.total_copies, a.available_copies FROM books b JOIN book_availability a ON a.book_id = b.id WHERE (:query = "" OR b.title LIKE :like_title OR b.author LIKE :like_author) AND (:category_filter = "" OR b.category = :category_value) ORDER BY b.title';
+$statement = db()->prepare($sql);
+$statement->execute(['query' => $query, 'like_title' => '%' . $query . '%', 'like_author' => '%' . $query . '%', 'category_filter' => $category, 'category_value' => $category]);
+$books = $statement->fetchAll();
+$categories = db()->query('SELECT DISTINCT category FROM books ORDER BY category')->fetchAll(PDO::FETCH_COLUMN);
+?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Book catalog · Student Portal</title><link href="../assets/css/student.css" rel="stylesheet"><script src="../assets/js/student.js" defer></script></head><body class="student-portal catalog-page"><a class="portal-skip-link" href="#catalog-main">Skip to catalog</a><div class="portal-shell"><?php $studentNavActive = 'catalog'; require __DIR__ . '/partials/navbar.php'; ?><main id="catalog-main" class="catalog-main"><div class="catalog-heading"><h1>Book catalog</h1><p class="catalog-preview"><?= count($books) ?> books in the collection</p></div><form id="catalog-filters" class="catalog-filters" method="get" role="search"><div class="catalog-search-field"><label class="form-label" for="catalog-search">Search by title or author</label><input class="form-control" id="catalog-search" name="q" type="search" placeholder="Enter a title or author" value="<?= e($query) ?>"></div><div class="catalog-category-field"><label class="form-label" for="catalog-category">Category</label><select class="form-control" id="catalog-category" name="category"><option value="">All categories</option><?php foreach ($categories as $value): ?><option value="<?= e($value) ?>"<?= $category === $value ? ' selected' : '' ?>><?= e($value) ?></option><?php endforeach; ?></select></div><button class="portal-primary-button catalog-search-button" type="submit">Search</button></form><div class="catalog-results-bar"><p id="catalog-result-count"><?= count($books) ?> books</p></div><ul id="catalog-collection" class="catalog-collection" aria-label="Books"><?php foreach ($books as $book): ?><li class="catalog-entry"><article><div class="catalog-cover-stage"><div class="detail-cover detail-cover--reading" role="img" aria-label="Cover of <?= e($book['title']) ?>"><span class="detail-cover-title" aria-hidden="true"><?= e($book['title']) ?></span><span class="detail-cover-art" aria-hidden="true"></span><span class="detail-cover-author" aria-hidden="true"><?= e($book['author']) ?></span></div></div><div class="catalog-entry-info"><h2><?= e($book['title']) ?></h2><p class="catalog-author"><?= e($book['author']) ?></p><p class="availability-status<?= !$book['available_copies'] ? ' availability-status--unavailable' : '' ?>"><span class="availability-dot" aria-hidden="true"></span><?= $book['available_copies'] ? 'Available' : 'Currently unavailable' ?></p><p class="catalog-copy-count"><?= (int) $book['available_copies'] ?> of <?= (int) $book['total_copies'] ?> copies available</p><a class="catalog-details-link" href="book-details.php?id=<?= (int) $book['id'] ?>">View Details</a></div></article></li><?php endforeach; ?></ul><?php if (!$books): ?><section class="catalog-empty"><h2>No matching books.</h2><p>Try another title, author, or category.</p></section><?php endif; ?></main></div></body></html>

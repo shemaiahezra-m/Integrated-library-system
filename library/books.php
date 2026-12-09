@@ -1,81 +1,17 @@
 <?php
-// Structured fixtures for the browser-only repository in library.js.
-$books = [
-    ['id' => 1, 'title' => 'Ways of Reading', 'author' => 'Elena Reyes', 'isbn' => '9780000000019', 'publisher' => 'Example University Press', 'year' => 2024, 'category' => 'Literature & critical studies', 'description' => 'An introduction to reading literature with attention and curiosity.', 'total' => 8, 'available' => 3, 'cover' => 'reading'],
-    ['id' => 2, 'title' => 'The Living Landscape', 'author' => 'Daniel Santos', 'isbn' => '9780000000026', 'publisher' => 'Example University Press', 'year' => 2023, 'category' => 'Environmental studies', 'description' => 'A study of the relationships between communities and the environments they inhabit.', 'total' => 5, 'available' => 0, 'cover' => 'landscape'],
-];
-?>
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Books · Library Management System</title>
-    <link href="../assets/css/library.css" rel="stylesheet">
-    <script src="../assets/js/library.js" defer></script>
-</head>
-<body class="library-app admin-workspace book-management-page">
-    <a class="admin-skip-link" href="#book-management-main">Skip to book management</a>
-    <div class="admin-layout">
-        <aside class="admin-sidebar" aria-label="Library workspace">
-            <div class="admin-system-identity">
-                <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M5 8h9a6 6 0 0 1 6 6v15a9 9 0 0 0-6-2H5V8Z" stroke="currentColor" stroke-width="2"/><path d="M31 8h-5a6 6 0 0 0-6 6v15a9 9 0 0 1 6-2h5V8Z" stroke="currentColor" stroke-width="2"/></svg>
-                <span>Library<br>Management System</span>
-            </div>
-            <nav class="admin-navigation" aria-label="Admin navigation">
-                <a href="dashboard.php">Dashboard</a>
-                <a href="books.php" aria-current="page">Books</a>
-                <a href="inventory.php">Inventory</a>
-                <a href="reservations.php">Reservations</a>
-            </nav>
-            <p class="admin-sidebar-note">Admin workspace</p>
-        </aside>
-        <main id="book-management-main" class="dashboard-main">
-            <header class="dashboard-heading">
-                <h1>Books</h1>
-                <button id="add-book" class="library-primary-button management-add" type="button" disabled>Add Book</button>
-            </header>
-            <p class="management-preview-note">Mock records · Changes stay on this page and reset on reload.</p>
-            <div id="book-management-status" class="admin-preview-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-            <form id="management-filters" class="management-filters" role="search" aria-label="Search registered books">
-                <div class="library-field"><label for="management-search">Search by title, author, or ISBN</label><input id="management-search" type="search" placeholder="Search books" aria-controls="management-book-rows" disabled></div>
-                <div class="library-field"><label for="management-category">Category</label><select id="management-category" aria-controls="management-book-rows" disabled><option value="">All categories</option></select></div>
-                <button id="management-clear" class="management-text-button" type="button" hidden>Clear filters</button>
-            </form>
-            <p id="management-result-count" class="dashboard-table-note" role="status" aria-live="polite"></p>
-            <div id="management-table-wrap" class="admin-table-scroll" role="region" aria-label="Registered books table" tabindex="0">
-                <table class="admin-table management-table">
-                    <caption class="admin-visually-hidden">Registered mock books with copy availability and editing actions</caption>
-                    <thead><tr><th scope="col">Book / Author</th><th scope="col">ISBN</th><th scope="col">Category / Year</th><th scope="col">Total copies</th><th scope="col">Available</th><th scope="col">Actions</th></tr></thead>
-                    <tbody id="management-book-rows"></tbody>
-                </table>
-            </div>
-            <section id="management-empty" class="management-empty" hidden><h2 id="management-empty-title">No books registered.</h2><p id="management-empty-message">Add a book to start your collection.</p></section>
-            <noscript><p class="library-preview-note">Enable JavaScript to load and manage the mock collection.</p></noscript>
-        </main>
-    </div>
-    <dialog id="book-editor" class="management-dialog" aria-labelledby="book-editor-title" aria-describedby="book-editor-note">
-        <h2 id="book-editor-title">Add Book</h2>
-        <p id="book-editor-note">All fields are required. New copies are available immediately in this preview.</p>
-        <form id="book-editor-form" novalidate>
-            <div class="management-form-grid">
-                <div class="library-field"><label for="book-title">Book title</label><input id="book-title" type="text" maxlength="200" required aria-describedby="book-title-error"><p id="book-title-error" class="library-field-error" hidden></p></div>
-                <div class="library-field"><label for="book-author">Author</label><input id="book-author" type="text" maxlength="160" required aria-describedby="book-author-error"><p id="book-author-error" class="library-field-error" hidden></p></div>
-                <div class="library-field"><label for="book-isbn">ISBN</label><input id="book-isbn" type="text" maxlength="32" required aria-describedby="book-isbn-error"><p id="book-isbn-error" class="library-field-error" hidden></p></div>
-                <div class="library-field"><label for="book-publisher">Publisher</label><input id="book-publisher" type="text" maxlength="160" required aria-describedby="book-publisher-error"><p id="book-publisher-error" class="library-field-error" hidden></p></div>
-                <div class="library-field"><label for="book-year">Publication year</label><input id="book-year" type="number" min="1" max="9999" step="1" required aria-describedby="book-year-error"><p id="book-year-error" class="library-field-error" hidden></p></div>
-                <div class="library-field"><label for="book-category">Category</label><input id="book-category" type="text" maxlength="100" required aria-describedby="book-category-error"><p id="book-category-error" class="library-field-error" hidden></p></div>
-                <div class="library-field"><label for="book-total">Total physical copies</label><input id="book-total" type="number" min="0" max="1000000" step="1" required aria-describedby="book-total-error"><p id="book-total-error" class="library-field-error" hidden></p></div>
-                <div class="library-field management-field-wide"><label for="book-description">Description</label><textarea id="book-description" rows="4" maxlength="5000" required aria-describedby="book-description-error"></textarea><p id="book-description-error" class="library-field-error" hidden></p></div>
-            </div>
-            <div class="management-dialog-actions"><button id="book-editor-cancel" class="management-secondary-button" type="button">Cancel</button><button class="library-primary-button" type="submit">Save Book</button></div>
-        </form>
-    </dialog>
-    <dialog id="book-delete-dialog" class="management-dialog management-delete-dialog" aria-labelledby="book-delete-title" aria-describedby="book-delete-description">
-        <h2 id="book-delete-title">Delete book?</h2>
-        <p id="book-delete-description"></p>
-        <div class="management-dialog-actions"><button id="book-delete-cancel" class="management-secondary-button" type="button" autofocus>Cancel</button><button id="book-delete-confirm" class="management-danger-button" type="button">Delete Book</button></div>
-    </dialog>
-    <script id="management-mock-data" type="application/json"><?= json_encode($books, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
-</body>
-</html>
+require_once __DIR__ . '/../config/auth.php'; requireAdmin(); $error = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+    try {
+        if ($action === 'save') {
+            $data = ['title'=>trim($_POST['title']??''),'author'=>trim($_POST['author']??''),'isbn'=>preg_replace('/[\s-]/','',trim($_POST['isbn']??'')),'publisher'=>trim($_POST['publisher']??''),'publication_year'=>(int)($_POST['publication_year']??0),'category'=>trim($_POST['category']??''),'description'=>trim($_POST['description']??'')];
+            if (in_array('', [$data['title'],$data['author'],$data['isbn'],$data['publisher'],$data['category'],$data['description']], true) || $data['publication_year'] < 1) throw new RuntimeException('Complete all book fields.');
+            if (!empty($_POST['id'])) { $data['id']=(int)$_POST['id']; $sql='UPDATE books SET title=:title,author=:author,isbn=:isbn,publisher=:publisher,publication_year=:publication_year,category=:category,description=:description WHERE id=:id'; } else $sql='INSERT INTO books (title,author,isbn,publisher,publication_year,category,description) VALUES (:title,:author,:isbn,:publisher,:publication_year,:category,:description)';
+            db()->prepare($sql)->execute($data); flash('Book saved.'); redirect('books.php');
+        }
+        if ($action === 'delete') { $delete = db()->prepare('DELETE FROM books WHERE id=:id'); $delete->execute(['id'=>(int)$_POST['id']]); flash($delete->rowCount() ? 'Book deleted.' : 'Book could not be deleted.', $delete->rowCount() ? 'success' : 'error'); redirect('books.php'); }
+    } catch (Throwable $exception) { $error = $exception instanceof PDOException && ($exception->errorInfo[1] ?? 0) === 1062 ? 'That ISBN is already registered.' : $exception->getMessage(); }
+}
+$edit = !empty($_GET['edit']) ? db()->prepare('SELECT * FROM books WHERE id=:id') : null; if ($edit) { $edit->execute(['id'=>(int)$_GET['edit']]); $book = $edit->fetch(); } else $book = null;
+$books = db()->query('SELECT b.*, a.total_copies, a.available_copies FROM books b JOIN book_availability a ON a.book_id=b.id ORDER BY b.title')->fetchAll(); $flash = takeFlash();
+?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Books · Library Management System</title><link href="../assets/css/library.css" rel="stylesheet"></head><body class="library-app admin-workspace book-management-page"><div class="admin-layout"><aside class="admin-sidebar"><div class="admin-system-identity">Library<br>Management System</div><nav class="admin-navigation"><a href="dashboard.php">Dashboard</a><a href="books.php" aria-current="page">Books</a><a href="inventory.php">Inventory</a><a href="reservations.php">Reservations</a><a href="logout.php">Logout</a></nav></aside><main class="dashboard-main"><header class="dashboard-heading"><h1>Books</h1><a class="library-primary-button management-add" href="?add=1">Add Book</a></header><?php if ($flash): ?><div class="admin-preview-status" role="status"><?= e($flash['message']) ?></div><?php endif; ?><?php if ($error): ?><div class="admin-preview-status" role="alert"><?= e($error) ?></div><?php endif; ?><?php if ($book || isset($_GET['add'])): ?><section class="management-dialog" style="display:block;position:static;margin-bottom:2rem"><h2><?= $book ? 'Edit Book' : 'Add Book' ?></h2><form method="post"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?= (int)($book['id']??0) ?>"><div class="management-form-grid"><?php foreach ([['title','Book title'],['author','Author'],['isbn','ISBN'],['publisher','Publisher'],['publication_year','Publication year'],['category','Category']] as [$name,$label]): ?><div class="library-field"><label for="<?= $name ?>"><?= $label ?></label><input id="<?= $name ?>" name="<?= $name ?>" type="text" required value="<?= e($book[$name]??'') ?>"></div><?php endforeach; ?><div class="library-field management-field-wide"><label for="description">Description</label><textarea id="description" name="description" required rows="4"><?= e($book['description']??'') ?></textarea></div></div><div class="management-dialog-actions"><a class="management-secondary-button" href="books.php">Cancel</a><button class="library-primary-button" type="submit">Save Book</button></div></form></section><?php endif; ?><div class="admin-table-scroll"><table class="admin-table management-table"><thead><tr><th>Book / Author</th><th>ISBN</th><th>Category / Year</th><th>Total copies</th><th>Available</th><th>Actions</th></tr></thead><tbody><?php foreach ($books as $item): ?><tr><th><?= e($item['title']) ?><span class="admin-cell-detail"><?= e($item['author']) ?></span></th><td><?= e($item['isbn']) ?></td><td><?= e($item['category']) ?><span class="management-copy-status"><?= (int)$item['publication_year'] ?></span></td><td><?= (int)$item['total_copies'] ?></td><td><?= (int)$item['available_copies'] ?></td><td><a href="?edit=<?= (int)$item['id'] ?>">Edit</a><form method="post" style="display:inline"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$item['id'] ?>"><button class="management-delete" type="submit">Delete</button></form></td></tr><?php endforeach; ?></tbody></table></div></main></div></body></html>

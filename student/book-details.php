@@ -1,108 +1,19 @@
 <?php
-// Temporary presentation data only. Replace this lookup with API data later.
-$books = [
-    1 => [
-        'title' => 'Ways of Reading',
-        'author' => 'Elena Reyes',
-        'isbn' => '978-0-00-000001-9',
-        'publisher' => 'Example University Press',
-        'year' => 2024,
-        'category' => 'Literature & critical studies',
-        'description' => 'An introduction to reading literature with attention and curiosity. Through discussions of narrative, language, and context, this sample volume explores how readers build meaning and encounter perspectives beyond their own.',
-        'total' => 8,
-        'available' => 3,
-        'cover' => 'reading',
-    ],
-    2 => [
-        'title' => 'The Living Landscape',
-        'author' => 'Daniel Santos',
-        'isbn' => '978-0-00-000002-6',
-        'publisher' => 'Example University Press',
-        'year' => 2023,
-        'category' => 'Environmental studies',
-        'description' => 'A study of the relationships between communities and the environments they inhabit. This sample volume introduces ecological thinking through observations of landscapes, natural systems, and the everyday choices that shape them.',
-        'total' => 5,
-        'available' => 0,
-        'cover' => 'landscape',
-    ],
-];
-
-// A missing ID previews book 1; malformed and unknown IDs show a not-found state.
-$rawId = $_GET['id'] ?? '1';
-$id = is_string($rawId) ? filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
-$book = $id !== false ? ($books[$id] ?? null) : null;
-if ($book === null) {
-    http_response_code(404);
+require_once __DIR__ . '/../config/auth.php';
+$student = requireStudent();
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+$statement = db()->prepare('SELECT b.*, a.total_copies, a.available_copies FROM books b JOIN book_availability a ON a.book_id = b.id WHERE b.id = :id');
+$statement->execute(['id' => $id ?: 0]); $book = $statement->fetch();
+if (!$book) { http_response_code(404); }
+$error = null;
+if ($book && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'reserve') {
+    if ((int) $book['available_copies'] < 1) $error = 'There are no available copies for this book.';
+    else {
+        try {
+            $insert = db()->prepare("INSERT INTO reservations (reservation_code, student_id, book_id, requested_at, status) VALUES (:code, :student, :book, NOW(), 'Pending')");
+            $insert->execute(['code' => 'RES-' . random_int(100000, 999999), 'student' => $student['id'], 'book' => $book['id']]);
+            flash('Your reservation request was submitted.'); redirect('reservations.php');
+        } catch (PDOException $exception) { $error = $exception->errorInfo[1] === 1062 ? 'You already have an active reservation for this book.' : 'The reservation could not be created.'; }
+    }
 }
-function escapeBookText(string $value): string
-{
-    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
-?>
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Book details in the University Digital Library student portal.">
-    <title><?= $book ? escapeBookText($book['title']) : 'Book not found' ?> · Student Portal</title>
-    <link href="../assets/css/student.css" rel="stylesheet">
-    <script src="../assets/js/student.js" defer></script>
-</head>
-<body class="student-portal book-details-page">
-    <a class="portal-skip-link" href="#book-main">Skip to book details</a>
-    <div class="portal-shell">
-        <?php $studentNavActive = 'catalog'; require __DIR__ . '/partials/navbar.php'; ?>
-        <main id="book-main" class="book-main">
-            <nav aria-label="Catalog navigation">
-                <a class="catalog-back" href="books.php"><svg width="20" height="18" viewBox="0 0 24 20" fill="none" aria-hidden="true"><path d="M21 10H4m6-6-6 6 6 6" stroke="currentColor" stroke-width="1.5"/></svg>Back to catalog</a>
-            </nav>
-            <?php if ($book): ?>
-                <article class="book-detail-layout" aria-labelledby="book-title">
-                    <figure class="book-cover-area">
-                        <div class="detail-cover detail-cover--<?= escapeBookText($book['cover']) ?>" role="img" aria-label="Illustrative mock cover of <?= escapeBookText($book['title']) ?> by <?= escapeBookText($book['author']) ?>">
-                            <span class="detail-cover-title" aria-hidden="true"><?= escapeBookText($book['title']) ?></span>
-                            <span class="detail-cover-art" aria-hidden="true"></span>
-                            <span class="detail-cover-author" aria-hidden="true"><?= escapeBookText($book['author']) ?></span>
-                        </div>
-                        <figcaption>Illustrative cover · Mock catalog data</figcaption>
-                    </figure>
-                    <div class="book-information">
-                        <h1 id="book-title"><?= escapeBookText($book['title']) ?></h1>
-                        <p class="book-author">by <?= escapeBookText($book['author']) ?></p>
-                        <section class="book-reservation" aria-labelledby="availability-title">
-                            <div class="availability-heading">
-                                <h2 id="availability-title" class="availability-status<?= $book['available'] === 0 ? ' availability-status--unavailable' : '' ?>">
-                                    <span class="availability-dot" aria-hidden="true"></span><?= $book['available'] > 0 ? 'Available to reserve' : 'Currently unavailable' ?>
-                                </h2>
-                                <p id="book-copy-count"><?= $book['available'] ?> of <?= $book['total'] ?> copies available</p>
-                            </div>
-                            <button id="reserve-book" class="portal-primary-button" type="button" data-book-id="<?= $id ?>" data-available="<?= $book['available'] ?>" aria-describedby="book-copy-count reservation-note" disabled>Reserve Book</button>
-                            <p id="reservation-note" class="reservation-note"><?= $book['available'] > 0 ? 'Preview only. Reservations are not connected yet.' : 'All copies are currently in use. Reservations are unavailable.' ?></p>
-                            <?php if ($book['available'] > 0): ?><noscript><p class="reservation-note">Enable JavaScript to try the reservation preview.</p></noscript><?php endif; ?>
-                            <div id="reservation-status" class="reservation-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-                        </section>
-                        <section class="book-about" aria-labelledby="about-book-title">
-                            <h2 id="about-book-title">About this book</h2>
-                            <p><?= escapeBookText($book['description']) ?></p>
-                        </section>
-                        <dl class="book-metadata">
-                            <div><dt>ISBN</dt><dd><?= escapeBookText($book['isbn']) ?></dd></div>
-                            <div><dt>Publisher</dt><dd><?= escapeBookText($book['publisher']) ?></dd></div>
-                            <div><dt>Publication year</dt><dd><?= $book['year'] ?></dd></div>
-                            <div><dt>Category</dt><dd><?= escapeBookText($book['category']) ?></dd></div>
-                            <div><dt>Total copies</dt><dd><?= $book['total'] ?></dd></div>
-                            <div><dt>Available copies</dt><dd><?= $book['available'] ?></dd></div>
-                        </dl>
-                    </div>
-                </article>
-            <?php else: ?>
-                <section class="book-not-found" aria-labelledby="not-found-title">
-                    <h1 id="not-found-title">Book not found.</h1>
-                    <p>This book is not in the mock catalog. Check the book ID or return to the catalog.</p>
-                </section>
-            <?php endif; ?>
-        </main>
-    </div>
-</body>
-</html>
+?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title><?= $book ? e($book['title']) : 'Book not found' ?> · Student Portal</title><link href="../assets/css/student.css" rel="stylesheet"></head><body class="student-portal book-details-page"><div class="portal-shell"><?php $studentNavActive = 'catalog'; require __DIR__ . '/partials/navbar.php'; ?><main class="book-main"><nav><a class="catalog-back" href="books.php">← Back to catalog</a></nav><?php if ($book): ?><article class="book-detail-layout"><figure class="book-cover-area"><div class="detail-cover detail-cover--reading" role="img" aria-label="Cover of <?= e($book['title']) ?>"><span class="detail-cover-title" aria-hidden="true"><?= e($book['title']) ?></span><span class="detail-cover-art" aria-hidden="true"></span><span class="detail-cover-author" aria-hidden="true"><?= e($book['author']) ?></span></div><figcaption>Library catalog cover</figcaption></figure><div class="book-information"><h1 id="book-title"><?= e($book['title']) ?></h1><p class="book-author">by <?= e($book['author']) ?></p><section class="book-reservation"><div class="availability-heading"><h2 class="availability-status<?= !$book['available_copies'] ? ' availability-status--unavailable' : '' ?>"><span class="availability-dot" aria-hidden="true"></span><?= $book['available_copies'] ? 'Available to reserve' : 'Currently unavailable' ?></h2><p><?= (int) $book['available_copies'] ?> of <?= (int) $book['total_copies'] ?> copies available</p></div><form method="post"><input type="hidden" name="action" value="reserve"><button class="portal-primary-button" type="submit"<?= !$book['available_copies'] ? ' disabled' : '' ?>>Reserve Book</button></form><?php if ($error): ?><p class="reservation-status" role="alert"><?= e($error) ?></p><?php endif; ?></section><section class="book-about"><h2>About this book</h2><p><?= e($book['description']) ?></p></section><dl class="book-metadata"><div><dt>ISBN</dt><dd><?= e($book['isbn']) ?></dd></div><div><dt>Publisher</dt><dd><?= e($book['publisher']) ?></dd></div><div><dt>Publication year</dt><dd><?= (int) $book['publication_year'] ?></dd></div><div><dt>Category</dt><dd><?= e($book['category']) ?></dd></div><div><dt>Total copies</dt><dd><?= (int) $book['total_copies'] ?></dd></div><div><dt>Available copies</dt><dd><?= (int) $book['available_copies'] ?></dd></div></dl></div></article><?php else: ?><section class="book-not-found"><h1>Book not found.</h1><p>This book is not in the library catalog.</p></section><?php endif; ?></main></div></body></html>

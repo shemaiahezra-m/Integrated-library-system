@@ -1,73 +1,25 @@
 <?php
-// Independent browser-preview fixtures. No requests, authentication, or persistence.
-$reservationData = [
-    'books' => [
-        ['id' => 1, 'title' => 'Ways of Reading', 'author' => 'Elena Reyes', 'isbn' => '9780000000019'],
-        ['id' => 2, 'title' => 'The Living Landscape', 'author' => 'Daniel Santos', 'isbn' => '9780000000026'],
-    ],
-    'reservations' => [
-        ['id' => 'RES-1042', 'studentName' => 'Mara Cruz', 'studentId' => '2026-0142', 'email' => 'mara.cruz@example.test', 'bookId' => 1, 'requestedAt' => '2026-12-10T10:15:00+08:00', 'status' => 'Pending'],
-        ['id' => 'RES-1041', 'studentName' => 'Luis Garcia', 'studentId' => '2026-0087', 'email' => 'luis.garcia@example.test', 'bookId' => 2, 'requestedAt' => '2026-12-10T09:20:00+08:00', 'status' => 'Pending'],
-        ['id' => 'RES-1040', 'studentName' => 'Ana Lim', 'studentId' => '2026-0120', 'email' => 'ana.lim@example.test', 'bookId' => 1, 'requestedAt' => '2026-12-09T14:30:00+08:00', 'status' => 'Approved'],
-        ['id' => 'RES-1039', 'studentName' => 'Paolo Tan', 'studentId' => '2026-0053', 'email' => 'paolo.tan@example.test', 'bookId' => 2, 'requestedAt' => '2026-12-09T13:10:00+08:00', 'status' => 'Approved'],
-        ['id' => 'RES-1038', 'studentName' => 'Bea Ramos', 'studentId' => '2026-0091', 'email' => 'bea.ramos@example.test', 'bookId' => 1, 'requestedAt' => '2026-12-08T11:45:00+08:00', 'status' => 'Rejected'],
-        ['id' => 'RES-1037', 'studentName' => 'Nico Flores', 'studentId' => '2026-0076', 'email' => 'nico.flores@example.test', 'bookId' => 2, 'requestedAt' => '2026-12-08T08:30:00+08:00', 'status' => 'Cancelled'],
-    ],
-];
-?>
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Reservations · Library Management System</title>
-    <link href="../assets/css/library.css" rel="stylesheet">
-    <script src="../assets/js/library.js" defer></script>
-</head>
-<body class="library-app admin-workspace reservation-management-page">
-    <a class="admin-skip-link" href="#reservation-main">Skip to reservations</a>
-    <div class="admin-layout">
-        <aside class="admin-sidebar" aria-label="Library workspace">
-            <div class="admin-system-identity">
-                <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M5 8h9a6 6 0 0 1 6 6v15a9 9 0 0 0-6-2H5V8Z" stroke="currentColor" stroke-width="2"/><path d="M31 8h-5a6 6 0 0 0-6 6v15a9 9 0 0 1 6-2h5V8Z" stroke="currentColor" stroke-width="2"/></svg>
-                <span>Library<br>Management System</span>
-            </div>
-            <nav class="admin-navigation" aria-label="Admin navigation">
-                <a href="dashboard.php">Dashboard</a>
-                <a href="books.php">Books</a>
-                <a href="inventory.php">Inventory</a>
-                <a href="reservations.php" aria-current="page">Reservations</a>
-            </nav>
-            <p class="admin-sidebar-note">Admin workspace</p>
-        </aside>
-        <main id="reservation-main" class="dashboard-main">
-            <header class="dashboard-heading"><h1>Reservations</h1></header>
-            <p class="management-preview-note">Mock requests · Changes reset on reload and do not update inventory or other preview pages.</p>
-            <div id="reservation-feedback" class="admin-preview-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-            <section aria-label="Reservation overview"><dl id="reservation-metrics" class="dashboard-metrics"></dl></section>
-            <form id="reservation-search-form" class="management-filters reservation-search-form" role="search" aria-label="Search reservations">
-                <div class="library-field"><label for="reservation-search">Search student, student ID, book, or reservation ID</label><input id="reservation-search" type="search" placeholder="Search reservations" aria-controls="reservation-rows" disabled></div>
-                <div class="library-field"><label for="reservation-status-filter">Reservation status</label><select id="reservation-status-filter" aria-controls="reservation-rows" disabled><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option><option>Cancelled</option></select></div>
-                <button id="reservation-clear" class="management-text-button" type="button" hidden>Clear filters</button>
-            </form>
-            <p id="reservation-result-count" class="dashboard-table-note" role="status" aria-live="polite"></p>
-            <div id="reservation-table-wrap" class="admin-table-scroll" role="region" aria-label="Reservation requests" tabindex="0">
-                <table class="admin-table reservation-management-table"><caption class="admin-visually-hidden">Reservation requests, newest first. All dates use Philippine time.</caption><thead><tr><th scope="col">Reservation ID</th><th scope="col">Student name / ID</th><th scope="col">Book title</th><th scope="col">Request date</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody id="reservation-rows"></tbody></table>
-            </div>
-            <section id="reservation-empty" class="management-empty" hidden><h2 id="reservation-empty-title">No reservations yet.</h2><p id="reservation-empty-message">Reservation requests will appear here.</p></section>
-            <section id="reservation-detail-panel" class="reservation-detail-panel" aria-labelledby="reservation-detail-title" hidden>
-                <div class="dashboard-section-heading"><h2 id="reservation-detail-title" tabindex="-1"></h2><button id="reservation-detail-close" class="management-text-button" type="button">Close details</button></div>
-                <div id="reservation-detail-content"></div>
-            </section>
-            <noscript><p class="library-preview-note">Enable JavaScript to view and manage mock reservations.</p></noscript>
-        </main>
-    </div>
-    <dialog id="reservation-confirm-dialog" class="management-dialog management-delete-dialog" aria-labelledby="reservation-confirm-title" aria-describedby="reservation-confirm-description">
-        <h2 id="reservation-confirm-title"></h2>
-        <p id="reservation-confirm-description"></p>
-        <p id="reservation-confirm-error" class="library-field-error" role="alert" hidden></p>
-        <div class="management-dialog-actions"><button id="reservation-confirm-cancel" class="management-secondary-button" type="button" autofocus>Cancel</button><button id="reservation-confirm-action" class="library-primary-button" type="button">Confirm</button></div>
-    </dialog>
-    <script id="reservation-mock-data" type="application/json"><?= json_encode($reservationData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
-</body>
-</html>
+require_once __DIR__ . '/../config/auth.php'; requireAdmin(); $error = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'status') {
+    $status = $_POST['status'] ?? ''; $pdo = db();
+    try {
+        if (!in_array($status, ['Approved', 'Rejected'], true)) throw new RuntimeException('Invalid reservation status.');
+        $pdo->beginTransaction(); $id = (int) ($_POST['id'] ?? 0);
+        if ($status === 'Approved') {
+            $reservation = $pdo->prepare("SELECT book_id FROM reservations WHERE id = :id AND status = 'Pending' FOR UPDATE");
+            $reservation->execute(['id' => $id]); $bookId = $reservation->fetchColumn();
+            if (!$bookId) throw new RuntimeException('Only pending reservations can be processed.');
+            $copy = $pdo->prepare("SELECT id FROM book_copies WHERE book_id = :book AND status = 'Available' ORDER BY id LIMIT 1 FOR UPDATE");
+            $copy->execute(['book' => $bookId]); $copyId = $copy->fetchColumn();
+            if (!$copyId) throw new RuntimeException('No available copy can be reserved.');
+            $pdo->prepare("UPDATE book_copies SET status = 'Reserved' WHERE id = :id")->execute(['id' => $copyId]);
+            $pdo->prepare("UPDATE reservations SET status = 'Approved', book_copy_id = :copy WHERE id = :id")->execute(['copy' => $copyId, 'id' => $id]);
+        } else {
+            $update = $pdo->prepare("UPDATE reservations SET status = 'Rejected' WHERE id = :id AND status = 'Pending'");
+            $update->execute(['id' => $id]); if (!$update->rowCount()) throw new RuntimeException('Only pending reservations can be processed.');
+        }
+        $pdo->commit(); flash('Reservation updated.'); redirect('reservations.php');
+    } catch (Throwable $exception) { if ($pdo->inTransaction()) $pdo->rollBack(); $error = $exception->getMessage(); }
+}
+$filter = $_GET['status'] ?? ''; $sql = 'SELECT r.*,s.full_name,s.student_id,s.email,b.title,b.author FROM reservations r JOIN students s ON s.id=r.student_id JOIN books b ON b.id=r.book_id WHERE (:status_filter="" OR r.status=:status_value) ORDER BY r.requested_at DESC'; $statement=db()->prepare($sql); $statement->execute(['status_filter'=>$filter,'status_value'=>$filter]); $reservations=$statement->fetchAll(); $flash=takeFlash();
+?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reservations · Library Management System</title><link href="../assets/css/library.css" rel="stylesheet"></head><body class="library-app admin-workspace reservation-management-page"><div class="admin-layout"><aside class="admin-sidebar"><div class="admin-system-identity">Library<br>Management System</div><nav class="admin-navigation"><a href="dashboard.php">Dashboard</a><a href="books.php">Books</a><a href="inventory.php">Inventory</a><a href="reservations.php" aria-current="page">Reservations</a><a href="logout.php">Logout</a></nav></aside><main class="dashboard-main"><header class="dashboard-heading"><h1>Reservations</h1></header><?php if($flash): ?><div class="admin-preview-status"><?= e($flash['message']) ?></div><?php endif; ?><?php if($error): ?><div class="admin-preview-status" role="alert"><?= e($error) ?></div><?php endif; ?><form class="management-filters" method="get"><div class="library-field"><label for="status">Reservation status</label><select id="status" name="status"><option value="">All statuses</option><?php foreach(['Pending','Approved','Rejected','Cancelled'] as $status): ?><option<?= $filter===$status?' selected':'' ?>><?= $status ?></option><?php endforeach; ?></select></div><button class="library-primary-button" type="submit">Filter</button></form><div class="admin-table-scroll"><table class="admin-table reservation-management-table"><thead><tr><th>Reference</th><th>Student</th><th>Book</th><th>Request date</th><th>Status</th><th>Actions</th></tr></thead><tbody><?php foreach($reservations as $reservation): ?><tr><th><?= e($reservation['reservation_code']) ?></th><td><?= e($reservation['full_name']) ?><span class="admin-cell-detail"><?= e($reservation['student_id']) ?></span></td><td><?= e($reservation['title']) ?></td><td><?= e(date('M j, Y g:i A',strtotime($reservation['requested_at']))) ?></td><td><?= e($reservation['status']) ?></td><td><?php if($reservation['status']==='Pending'): ?><form method="post" style="display:inline"><input type="hidden" name="action" value="status"><input type="hidden" name="id" value="<?= (int)$reservation['id'] ?>"><button class="library-primary-button" name="status" value="Approved" type="submit">Approve</button><button class="management-danger-button" name="status" value="Rejected" type="submit">Reject</button></form><?php else: ?>Processed<?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div></main></div></body></html>

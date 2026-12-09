@@ -1,80 +1,10 @@
 <?php
-// Separate book records and physical-copy fixtures; counts are derived in the browser.
-$inventory = [
-    'books' => [
-        ['id' => 1, 'title' => 'Ways of Reading', 'isbn' => '9780000000019'],
-        ['id' => 2, 'title' => 'The Living Landscape', 'isbn' => '9780000000026'],
-    ],
-    'copies' => [],
-];
-$statuses = [1 => ['Available', 'Available', 'Available', 'Borrowed', 'Borrowed', 'Borrowed', 'Reserved', 'Unavailable'], 2 => ['Borrowed', 'Borrowed', 'Borrowed', 'Reserved', 'Unavailable']];
-$accession = 1;
-foreach ($statuses as $bookId => $bookStatuses) {
-    foreach ($bookStatuses as $status) {
-        $inventory['copies'][] = ['id' => $accession++, 'bookId' => $bookId, 'status' => $status];
-    }
+require_once __DIR__ . '/../config/auth.php'; requireAdmin(); $error = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+        if (($_POST['action'] ?? '') === 'add') { $book=(int)$_POST['book_id']; $quantity=(int)$_POST['quantity']; $status=in_array($_POST['status']??'', ['Available','Unavailable'], true) ? $_POST['status'] : 'Available'; if ($quantity<1 || $quantity>100) throw new RuntimeException('Quantity must be between 1 and 100.'); $find=db()->prepare('SELECT title FROM books WHERE id=:id'); $find->execute(['id'=>$book]); if (!$find->fetch()) throw new RuntimeException('Book not found.'); $insert=db()->prepare('INSERT INTO book_copies (book_id, accession_number, status, acquired_at) VALUES (:book, :accession, :status, CURDATE())'); for($i=0;$i<$quantity;$i++) $insert->execute(['book'=>$book,'accession'=>'LIB-'.strtoupper(bin2hex(random_bytes(4))),'status'=>$status]); flash('Physical copies added.'); redirect('inventory.php'); }
+        if (($_POST['action'] ?? '') === 'status') { $status=$_POST['status']??''; if(!in_array($status,['Available','Unavailable'],true)) throw new RuntimeException('Only Available and Unavailable can be changed here.'); $update=db()->prepare('UPDATE book_copies SET status=:status WHERE id=:id AND status IN (\'Available\',\'Unavailable\')'); $update->execute(['status'=>$status,'id'=>(int)$_POST['id']]); flash($update->rowCount() ? 'Copy status updated.' : 'Borrowed and reserved copies are locked.'); redirect('inventory.php'); }
+    } catch (Throwable $exception) { $error=$exception->getMessage(); }
 }
-?>
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Inventory · Library Management System</title>
-    <link href="../assets/css/library.css" rel="stylesheet">
-    <script src="../assets/js/library.js" defer></script>
-</head>
-<body class="library-app admin-workspace inventory-page">
-    <a class="admin-skip-link" href="#inventory-main">Skip to inventory</a>
-    <div class="admin-layout">
-        <aside class="admin-sidebar" aria-label="Library workspace">
-            <div class="admin-system-identity">
-                <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M5 8h9a6 6 0 0 1 6 6v15a9 9 0 0 0-6-2H5V8Z" stroke="currentColor" stroke-width="2"/><path d="M31 8h-5a6 6 0 0 0-6 6v15a9 9 0 0 1 6-2h5V8Z" stroke="currentColor" stroke-width="2"/></svg>
-                <span>Library<br>Management System</span>
-            </div>
-            <nav class="admin-navigation" aria-label="Admin navigation">
-                <a href="dashboard.php">Dashboard</a>
-                <a href="books.php">Books</a>
-                <a href="inventory.php" aria-current="page">Inventory</a>
-                <a href="reservations.php">Reservations</a>
-            </nav>
-            <p class="admin-sidebar-note">Admin workspace</p>
-        </aside>
-        <main id="inventory-main" class="dashboard-main">
-            <header class="dashboard-heading"><h1>Inventory</h1><button id="inventory-add" class="library-primary-button management-add" type="button" disabled>Add physical copies</button></header>
-            <p class="management-preview-note">Mock inventory · Changes reset on reload and do not update other preview pages.</p>
-            <div id="inventory-feedback" class="admin-preview-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-            <section aria-label="Physical copy overview"><dl id="inventory-metrics" class="dashboard-metrics"></dl></section>
-            <form id="inventory-filters" class="management-filters inventory-filters" role="search" aria-label="Search inventory">
-                <div class="library-field"><label for="inventory-search">Search by title or ISBN</label><input id="inventory-search" type="search" aria-controls="inventory-rows" placeholder="Search inventory" disabled></div>
-                <div class="library-field"><label for="inventory-filter-status">Copy status</label><select id="inventory-filter-status" aria-controls="inventory-rows" disabled><option value="">All statuses</option><option>Available</option><option>Borrowed</option><option>Reserved</option><option>Unavailable</option></select></div>
-                <button id="inventory-clear" class="management-text-button" type="button" hidden>Clear filters</button>
-            </form>
-            <p id="inventory-count" class="dashboard-table-note" role="status" aria-live="polite"></p>
-            <div id="inventory-table-wrap" class="admin-table-scroll" role="region" aria-label="Inventory by book" tabindex="0">
-                <table class="admin-table inventory-table"><caption class="admin-visually-hidden">Counts of individual physical copies, grouped by book. Status filters show books with at least one matching copy; counts always show every copy.</caption><thead><tr><th scope="col">Book title / ISBN</th><th scope="col">Total copies</th><th scope="col">Available</th><th scope="col">Borrowed</th><th scope="col">Reserved</th><th scope="col">Unavailable</th><th scope="col">Actions</th></tr></thead><tbody id="inventory-rows"></tbody></table>
-            </div>
-            <section id="inventory-empty" class="management-empty" hidden><h2>No matching books.</h2><p>Try another title or ISBN, or clear your filters.</p></section>
-            <section id="inventory-copy-panel" class="inventory-copy-panel" aria-labelledby="inventory-copy-heading" hidden>
-                <div class="dashboard-section-heading"><div><h2 id="inventory-copy-heading" tabindex="-1"></h2><p id="inventory-copy-summary" class="dashboard-table-note"></p></div><button id="inventory-copy-close" class="management-text-button" type="button">Close copies</button></div>
-                <p class="inventory-copy-note">Available copies can be marked unavailable and restored. Borrowed and reserved copies are locked until handled through circulation.</p>
-                <div class="admin-table-scroll" role="region" aria-label="Individual physical copies" tabindex="0"><table class="admin-table inventory-copy-table"><caption class="admin-visually-hidden">Individual copy accession numbers and status actions</caption><thead><tr><th scope="col">Accession number</th><th scope="col">Current status</th><th scope="col">Update status</th><th scope="col">Action</th></tr></thead><tbody id="inventory-copy-rows"></tbody></table></div>
-                <p id="inventory-copies-empty" class="dashboard-table-note" hidden>No physical copies yet. Add copies to this book to begin.</p>
-            </section>
-            <noscript><p class="library-preview-note">Enable JavaScript to view and manage mock inventory.</p></noscript>
-        </main>
-    </div>
-    <dialog id="inventory-add-dialog" class="management-dialog management-delete-dialog" aria-labelledby="inventory-add-title">
-        <h2 id="inventory-add-title">Add physical copies</h2>
-        <p>Each copy receives a unique accession number.</p>
-        <form id="inventory-add-form" novalidate>
-            <div class="library-field"><label for="inventory-add-book">Book</label><select id="inventory-add-book" required aria-describedby="inventory-add-error"></select></div>
-            <div class="library-field"><label for="inventory-add-quantity">Number of copies</label><input id="inventory-add-quantity" type="number" min="1" max="100" step="1" value="1" required aria-describedby="inventory-add-error"></div>
-            <div class="library-field"><label for="inventory-add-status">Initial status</label><select id="inventory-add-status" aria-describedby="inventory-add-error"><option>Available</option><option>Unavailable</option></select></div>
-            <p id="inventory-add-error" class="library-field-error" role="alert" hidden></p>
-            <div class="management-dialog-actions"><button id="inventory-add-cancel" class="management-secondary-button" type="button">Cancel</button><button class="library-primary-button" type="submit">Add copies</button></div>
-        </form>
-    </dialog>
-    <script id="inventory-mock-data" type="application/json"><?= json_encode($inventory, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
-</body>
-</html>
+$books=db()->query('SELECT b.id,b.title,b.isbn,a.total_copies,a.available_copies,a.borrowed_copies,a.reserved_copies,a.unavailable_copies FROM books b JOIN book_availability a ON a.book_id=b.id ORDER BY b.title')->fetchAll(); $copies=db()->query('SELECT bc.*,b.title FROM book_copies bc JOIN books b ON b.id=bc.book_id ORDER BY b.title,bc.id')->fetchAll(); $flash=takeFlash();
+?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Inventory · Library Management System</title><link href="../assets/css/library.css" rel="stylesheet"></head><body class="library-app admin-workspace inventory-page"><div class="admin-layout"><aside class="admin-sidebar"><div class="admin-system-identity">Library<br>Management System</div><nav class="admin-navigation"><a href="dashboard.php">Dashboard</a><a href="books.php">Books</a><a href="inventory.php" aria-current="page">Inventory</a><a href="reservations.php">Reservations</a><a href="logout.php">Logout</a></nav></aside><main class="dashboard-main"><header class="dashboard-heading"><h1>Inventory</h1></header><?php if($flash): ?><div class="admin-preview-status"><?= e($flash['message']) ?></div><?php endif; ?><?php if($error): ?><div class="admin-preview-status" role="alert"><?= e($error) ?></div><?php endif; ?><section aria-label="Physical copy overview"><dl class="dashboard-metrics"><div><dt>Total copies</dt><dd><?= array_sum(array_column($books,'total_copies')) ?></dd></div><div><dt>Available</dt><dd><?= array_sum(array_column($books,'available_copies')) ?></dd></div><div><dt>Borrowed</dt><dd><?= array_sum(array_column($books,'borrowed_copies')) ?></dd></div><div><dt>Reserved</dt><dd><?= array_sum(array_column($books,'reserved_copies')) ?></dd></div><div><dt>Unavailable</dt><dd><?= array_sum(array_column($books,'unavailable_copies')) ?></dd></div></dl></section><section class="management-dialog" style="display:block;position:static;margin-bottom:2rem"><h2>Add physical copies</h2><form method="post"><input type="hidden" name="action" value="add"><div class="management-form-grid"><div class="library-field"><label for="book_id">Book</label><select id="book_id" name="book_id"><?php foreach($books as $book): ?><option value="<?= (int)$book['id'] ?>"><?= e($book['title']) ?></option><?php endforeach; ?></select></div><div class="library-field"><label for="quantity">Number of copies</label><input id="quantity" name="quantity" type="number" min="1" max="100" value="1"></div><div class="library-field"><label for="status">Initial status</label><select id="status" name="status"><option>Available</option><option>Unavailable</option></select></div></div><button class="library-primary-button" type="submit">Add copies</button></form></section><div class="admin-table-scroll"><table class="admin-table inventory-table"><thead><tr><th>Book / accession</th><th>Status</th><th>Update status</th></tr></thead><tbody><?php foreach($copies as $copy): ?><tr><th><?= e($copy['title']) ?><span class="admin-cell-detail"><?= e($copy['accession_number']) ?></span></th><td><?= e($copy['status']) ?></td><td><?php if(in_array($copy['status'],['Available','Unavailable'],true)): ?><form method="post"><input type="hidden" name="action" value="status"><input type="hidden" name="id" value="<?= (int)$copy['id'] ?>"><select name="status"><option<?= $copy['status']==='Available'?' selected':'' ?>>Available</option><option<?= $copy['status']==='Unavailable'?' selected':'' ?>>Unavailable</option></select><button class="management-secondary-button" type="submit">Save</button></form><?php else: ?><span class="inventory-locked-note">Managed through circulation</span><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div></main></div></body></html>
