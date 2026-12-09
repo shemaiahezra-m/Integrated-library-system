@@ -10,6 +10,8 @@
     {"name": "Create reservation", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"book_id\":1}"}, "url": "{{base_url}}/api/reservations.php"}},
     {"name": "Admin login", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"action\":\"admin_login\",\"identifier\":\"admin\",\"password\":\"password\"}"}, "url": "{{base_url}}/api/auth.php"}},
     {"name": "Admin reservations", "request": {"method": "GET", "url": "{{base_url}}/api/reservations.php"}},
-    {"name": "Approve reservation", "request": {"method": "PATCH", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"id\":1,\"status\":\"Approved\"}"}, "url": "{{base_url}}/api/reservations.php"}}
+    {"name": "Approve reservation (PATCH)", "request": {"method": "PATCH", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"id\":1,\"status\":\"Approved\"}"}, "url": "{{base_url}}/api/reservations.php"}},
+    {"name": "Reject reservation (PUT)", "request": {"method": "PUT", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"id\":2,\"status\":\"Rejected\"}"}, "url": "{{base_url}}/api/reservations.php"}},
+    {"name": "Cancel pending reservation (DELETE)", "request": {"method": "DELETE", "url": "{{base_url}}/api/reservations.php?id=9"}}
   ]
 }
