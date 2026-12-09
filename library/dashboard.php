@@ -49,6 +49,7 @@ function escapeDashboardText(string $value): string
             <nav class="admin-navigation" aria-label="Admin navigation">
                 <a href="dashboard.php" aria-current="page">Dashboard</a>
                 <a href="books.php">Books</a>
+                <a href="inventory.php">Inventory</a>
                 <button type="button" data-admin-preview="Reservation management">Reservations <span>Coming next</span></button>
             </nav>
             <p class="admin-sidebar-note">Admin workspace</p>

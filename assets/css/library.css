@@ -188,3 +188,27 @@
     .management-form-grid { grid-template-columns: 1fr; }
     .management-dialog-actions { flex-wrap: wrap; }
 }
+
+/* Inventory uses the same workspace and record-table foundation. */
+.inventory-page .dashboard-heading h1 { font-size: clamp(2rem, 3vw, 2.6rem); }
+.inventory-filters { margin-top: 28px; }
+.inventory-page select { display: block; width: 100%; min-height: 52px; padding: 12px; border: 1px solid var(--library-border); border-radius: 0; background: var(--library-surface); color: var(--library-ink); font: inherit; font-size: .85rem; }
+.inventory-table { min-width: 840px; margin-top: 16px; }
+.inventory-table td { font-variant-numeric: tabular-nums; }
+.inventory-table tbody th { width: 29%; }
+.inventory-book-title { display: block; font-weight: 600; font-size: .9rem; }
+.inventory-table .admin-cell-detail { white-space: normal; }
+.inventory-copy-panel { margin-top: 40px; }
+.inventory-copy-note { margin: 0 0 18px; max-width: 75ch; color: var(--library-muted); font-size: .75rem; }
+.inventory-copy-table { min-width: 620px; }
+.inventory-copy-table select { min-height: 42px; max-width: 175px; padding: 8px; }
+.inventory-copy-table .management-secondary-button { min-height: 42px; padding: 8px 16px; }
+.inventory-status { display: inline-flex; align-items: center; gap: 7px; font-size: .75rem; white-space: nowrap; }
+.inventory-status::before { content: ''; height: 6px; width: 6px; border-radius: 50%; background: currentColor; }
+.inventory-status--available { color: var(--library-accent); }
+.inventory-status--borrowed { color: #4e5870; }
+.inventory-status--reserved { color: #775231; }
+.inventory-status--unavailable { color: #7c4545; }
+.inventory-locked-note { color: var(--library-muted); font-size: .7rem; }
+.inventory-page select:focus-visible { outline: 2px solid var(--library-accent); outline-offset: 3px; }
+.inventory-page [aria-invalid="true"] { border-color: var(--library-error); }

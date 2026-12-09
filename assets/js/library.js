@@ -271,3 +271,135 @@
     render();
     if (new URLSearchParams(window.location.search).get('add') === '1') openEditor(null, get('add-book'));
 })();
+
+// Physical-copy inventory. Aggregate counts are always derived, never edited.
+(() => {
+    const source = document.getElementById('inventory-mock-data');
+    if (!source) return;
+    const seed = JSON.parse(source.textContent);
+    const books = seed.books;
+    let copies = seed.copies;
+    let nextId = Math.max(0, ...copies.map(copy => copy.id)) + 1;
+    const statuses = ['Available', 'Borrowed', 'Reserved', 'Unavailable'];
+    const editableStatuses = ['Available', 'Unavailable'];
+    const repository = {
+        copiesFor: bookId => copies.filter(copy => copy.bookId === bookId),
+        counts(bookId) {
+            const selected = bookId === undefined ? copies : this.copiesFor(bookId);
+            return Object.fromEntries([['Total Copies', selected.length], ...statuses.map(status => [status, selected.filter(copy => copy.status === status).length])]);
+        },
+        add(bookId, quantity, status) {
+            if (!books.some(book => book.id === bookId)) throw new Error('Select an existing book.');
+            if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) throw new Error('Enter a whole number of copies between 1 and 100.');
+            if (!editableStatuses.includes(status)) throw new Error('New copies must be Available or Unavailable.');
+            const added = Array.from({ length: quantity }, () => ({ id: nextId++, bookId, status }));
+            copies = [...copies, ...added];
+        },
+        update(id, status) {
+            const copy = copies.find(record => record.id === id);
+            if (!copy) throw new Error('This physical copy could not be found.');
+            if (!editableStatuses.includes(copy.status) || !editableStatuses.includes(status)) throw new Error('Borrowed and reserved copies must be handled through circulation.');
+            if (copy.status === status) throw new Error('Choose a different status before saving.');
+            copies = copies.map(record => record.id === id ? { ...record, status } : record);
+        }
+    };
+    const get = id => document.getElementById(id);
+    const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+    const normalize = value => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const isbn = value => value.replace(/[\s-]/g, '');
+    const search = get('inventory-search');
+    const filter = get('inventory-filter-status');
+    const panel = get('inventory-copy-panel');
+    const dialog = get('inventory-add-dialog');
+    let selectedBookId = null;
+    function announce(message) { get('inventory-feedback').textContent = message; get('inventory-feedback').hidden = false; }
+    function renderCopies() {
+        const book = books.find(record => record.id === selectedBookId);
+        panel.hidden = !book;
+        if (!book) return;
+        const physical = repository.copiesFor(book.id);
+        get('inventory-copy-heading').textContent = book.title;
+        get('inventory-copy-summary').textContent = `${physical.length} physical copies · ISBN ${book.isbn}`;
+        get('inventory-copies-empty').hidden = physical.length !== 0;
+        get('inventory-copy-rows').innerHTML = physical.map(copy => {
+            const locked = !editableStatuses.includes(copy.status);
+            return `<tr><th scope="row">LIB-${String(copy.id).padStart(5, '0')}</th><td><span class="inventory-status inventory-status--${copy.status.toLowerCase()}">${copy.status}</span></td><td>${locked ? '<span class="inventory-locked-note">Managed through circulation</span>' : `<select id="copy-status-${copy.id}" aria-label="New status for copy LIB-${String(copy.id).padStart(5, '0')}">${editableStatuses.map(status => `<option${status === copy.status ? ' selected' : ''}>${status}</option>`).join('')}</select>`}</td><td>${locked ? '—' : `<button class="management-secondary-button" id="copy-save-${copy.id}" type="button" data-copy-update="${copy.id}" aria-label="Save status for copy LIB-${String(copy.id).padStart(5, '0')}">Save status</button>`}</td></tr>`;
+        }).join('');
+    }
+    function render() {
+        get('inventory-metrics').innerHTML = Object.entries(repository.counts()).map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+        const query = normalize(search.value);
+        const isbnQuery = isbn(query);
+        const filtered = books.filter(book => (!query || normalize(book.title).includes(query) || (isbnQuery && isbn(book.isbn).includes(isbnQuery))) && (!filter.value || repository.counts(book.id)[filter.value] > 0));
+        get('inventory-rows').innerHTML = filtered.map(book => {
+            const counts = repository.counts(book.id);
+            return `<tr><th scope="row"><span class="inventory-book-title">${escape(book.title)}</span><span class="admin-cell-detail">${escape(book.isbn)}</span></th>${['Total Copies', ...statuses].map(status => `<td>${counts[status]}</td>`).join('')}<td><div class="management-row-actions"><button id="inventory-view-${book.id}" type="button" data-view-copies="${book.id}" aria-label="View physical copies of ${escape(book.title)}">View copies</button></div></td></tr>`;
+        }).join('');
+        get('inventory-count').textContent = `${filtered.length} of ${books.length} books${filter.value ? ` with ${filter.value.toLowerCase()} copies` : ''} · Counts include all copies`;
+        get('inventory-empty').hidden = filtered.length !== 0;
+        get('inventory-table-wrap').hidden = filtered.length === 0;
+        get('inventory-clear').hidden = search.value === '' && filter.value === '';
+        renderCopies();
+    }
+    search.disabled = false; filter.disabled = false; get('inventory-add').disabled = books.length === 0;
+    search.addEventListener('input', render);
+    filter.addEventListener('change', render);
+    get('inventory-filters').addEventListener('submit', event => { event.preventDefault(); render(); });
+    get('inventory-clear').addEventListener('click', () => { search.value = ''; filter.value = ''; render(); search.focus(); });
+    get('inventory-rows').addEventListener('click', event => {
+        const trigger = event.target.closest('[data-view-copies]');
+        if (!trigger) return;
+        selectedBookId = Number(trigger.dataset.viewCopies);
+        renderCopies();
+        get('inventory-copy-heading').focus();
+    });
+    get('inventory-copy-close').addEventListener('click', () => {
+        panel.hidden = true;
+        const trigger = get(`inventory-view-${selectedBookId}`);
+        selectedBookId = null;
+        (trigger || search).focus();
+    });
+    get('inventory-copy-rows').addEventListener('click', event => {
+        const trigger = event.target.closest('[data-copy-update]');
+        if (!trigger) return;
+        const id = Number(trigger.dataset.copyUpdate);
+        try {
+            repository.update(id, get(`copy-status-${id}`).value);
+            render();
+            get(`copy-save-${id}`).focus();
+            announce(`Status updated for LIB-${String(id).padStart(5, '0')}. Inventory counts have been recalculated.`);
+        } catch (error) { announce(error.message); }
+    });
+    get('inventory-add-book').innerHTML = books.map(book => `<option value="${book.id}">${escape(book.title)} · ${escape(book.isbn)}</option>`).join('');
+    get('inventory-add').addEventListener('click', () => {
+        get('inventory-add-form').reset();
+        get('inventory-add-error').hidden = true;
+        get('inventory-add-quantity').removeAttribute('aria-invalid');
+        if (selectedBookId !== null) get('inventory-add-book').value = String(selectedBookId);
+        dialog.showModal();
+        get('inventory-add-book').focus();
+    });
+    get('inventory-add-cancel').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => get('inventory-add').focus());
+    get('inventory-add-form').addEventListener('submit', event => {
+        event.preventDefault();
+        const bookId = Number(get('inventory-add-book').value);
+        const quantity = Number(get('inventory-add-quantity').value);
+        try {
+            repository.add(bookId, quantity, get('inventory-add-status').value);
+            selectedBookId = bookId;
+            render();
+            dialog.close();
+            announce(`${quantity} physical ${quantity === 1 ? 'copy' : 'copies'} added to ${books.find(book => book.id === bookId).title}. Inventory counts have been recalculated.`);
+        } catch (error) {
+            get('inventory-add-error').textContent = error.message;
+            get('inventory-add-error').hidden = false;
+            if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+                get('inventory-add-quantity').setAttribute('aria-invalid', 'true');
+                get('inventory-add-quantity').focus();
+            } else { get('inventory-add-book').focus(); }
+        }
+    });
+    document.querySelectorAll('[data-admin-preview]').forEach(button => button.addEventListener('click', () => announce(`${button.dataset.adminPreview} is not implemented yet.`)));
+    render();
+})();
