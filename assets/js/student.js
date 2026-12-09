@@ -131,3 +131,100 @@
     window.addEventListener('pageshow', filterBooks);
     filterBooks();
 })();
+
+// My Reservations uses a single mock account and an isolated in-memory adapter.
+(() => {
+    const source = document.getElementById('my-reservation-data');
+    if (!source) return;
+    const seed = JSON.parse(source.textContent);
+    let records = seed.reservations.filter(record => record.studentId === seed.studentId);
+    const repository = {
+        list: () => records.map(record => ({ ...record })),
+        find: id => records.find(record => record.id === id),
+        cancel(id) {
+            const record = this.find(id);
+            if (!record) throw new Error('This reservation could not be found.');
+            if (record.status !== 'Pending') throw new Error('Only Pending reservations can be cancelled.');
+            records = records.map(current => current.id === id ? { ...current, status: 'Cancelled' } : current);
+        }
+    };
+    const get = id => document.getElementById(id);
+    const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+    const normalize = value => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const dates = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric' });
+    const times = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
+    const search = get('my-reservation-search');
+    const filter = get('my-reservation-filter-status');
+    const dialog = get('my-reservation-cancel-dialog');
+    const panel = get('my-reservation-detail');
+    const bookFor = record => seed.books.find(book => book.id === record.bookId);
+    const statusMarkup = status => `<span class="my-reservation-state my-reservation-state--${status.toLowerCase()}">${escape(status)}</span>`;
+    const cancelButton = record => record.status === 'Pending' ? `<button class="my-reservation-action is-cancel" type="button" data-my-cancel="${escape(record.id)}" aria-label="Cancel reservation ${escape(record.id)}">Cancel Reservation</button>` : '';
+    let selectedId = null;
+    let cancellingId = null;
+    let returnFocus = null;
+    function announce(message) { get('my-reservation-feedback').textContent = message; get('my-reservation-feedback').hidden = false; }
+    function renderDetails() {
+        const record = repository.find(selectedId);
+        panel.hidden = !record;
+        if (!record) return;
+        const book = bookFor(record);
+        get('my-reservation-detail-title').textContent = record.id;
+        const fields = [['Book title', book.title], ['Author', book.author], ['ISBN', book.isbn], ['Category', book.category], ['Requested (Philippine time)', `${dates.format(new Date(record.requestedAt))}, ${times.format(new Date(record.requestedAt))}`], ['Copies requested', '1']];
+        get('my-reservation-detail-content').innerHTML = `<dl class="my-reservation-detail-grid">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}<div><dt>Status</dt><dd>${statusMarkup(record.status)}</dd></div></dl><a class="catalog-details-link" href="book-details.php?id=${book.id}">View Book Details</a><div class="my-reservation-actions">${cancelButton(record)}</div>`;
+    }
+    function render() {
+        const all = repository.list();
+        const metrics = [['Total', all.length], ...['Pending', 'Approved', 'Rejected'].map(status => [status, all.filter(record => record.status === status).length])];
+        get('my-reservation-summary').innerHTML = metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+        const query = normalize(search.value);
+        const filtered = all.filter(record => (!filter.value || record.status === filter.value) && (!query || [record.id, bookFor(record).title, bookFor(record).author].some(value => normalize(value).includes(query)))).sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
+        get('my-reservation-list').innerHTML = filtered.map(record => {
+            const book = bookFor(record);
+            return `<li class="my-reservation-entry"><article aria-labelledby="my-book-${escape(record.id)}"><div class="detail-cover detail-cover--${escape(book.cover)}" role="img" aria-label="Illustrative cover of ${escape(book.title)}"><span class="detail-cover-title" aria-hidden="true">${escape(book.title)}</span><span class="detail-cover-art" aria-hidden="true"></span><span class="detail-cover-author" aria-hidden="true">${escape(book.author)}</span></div><div class="my-reservation-book"><h2 id="my-book-${escape(record.id)}">${escape(book.title)}</h2><p class="my-reservation-author">${escape(book.author)}</p><div class="my-reservation-reference"><span>${escape(record.id)}</span><time datetime="${escape(record.requestedAt)}">${escape(dates.format(new Date(record.requestedAt)))}</time></div></div><div class="my-reservation-entry-status">${statusMarkup(record.status)}<div class="my-reservation-actions"><button id="my-view-${escape(record.id)}" class="my-reservation-action" type="button" data-my-view="${escape(record.id)}" aria-label="View reservation ${escape(record.id)}">View Details</button>${cancelButton(record)}</div></div></article></li>`;
+        }).join('');
+        get('my-reservation-count').textContent = `${filtered.length} of ${all.length} reservations${filter.value ? ` · ${filter.value}` : ''}`;
+        get('my-reservation-empty').hidden = filtered.length !== 0;
+        get('my-reservation-empty-title').textContent = all.length === 0 ? 'No reservations yet.' : 'No matching reservations.';
+        get('my-reservation-empty-message').textContent = all.length === 0 ? 'Your book requests will appear here.' : 'Try another title, author, or reservation ID, or clear your filters.';
+        get('my-reservation-clear').hidden = search.value === '' && filter.value === '';
+        renderDetails();
+    }
+    function onAction(event) {
+        const view = event.target.closest('[data-my-view]');
+        if (view) { selectedId = view.dataset.myView; renderDetails(); get('my-reservation-detail-title').focus(); return; }
+        const trigger = event.target.closest('[data-my-cancel]');
+        if (!trigger) return;
+        const record = repository.find(trigger.dataset.myCancel);
+        if (!record || record.status !== 'Pending') { announce('Only Pending reservations can be cancelled.'); return; }
+        cancellingId = record.id;
+        returnFocus = trigger;
+        get('my-reservation-cancel-description').textContent = `${record.id} · ${bookFor(record).title}. This will cancel your pending request. It cannot be undone in this preview.`;
+        get('my-reservation-cancel-error').hidden = true;
+        dialog.showModal();
+        get('my-reservation-keep').focus();
+    }
+    search.disabled = false; filter.disabled = false;
+    search.addEventListener('input', render);
+    filter.addEventListener('change', render);
+    get('my-reservation-filters').addEventListener('submit', event => { event.preventDefault(); render(); });
+    get('my-reservation-clear').addEventListener('click', () => { search.value = ''; filter.value = ''; render(); search.focus(); });
+    get('my-reservation-list').addEventListener('click', onAction);
+    get('my-reservation-detail-content').addEventListener('click', onAction);
+    get('my-reservation-detail-close').addEventListener('click', () => { const trigger = get(`my-view-${selectedId}`); selectedId = null; panel.hidden = true; (trigger || search).focus(); });
+    get('my-reservation-keep').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+        cancellingId = null;
+        (returnFocus && returnFocus.isConnected ? returnFocus : (selectedId ? get('my-reservation-detail-title') : search)).focus();
+    });
+    get('my-reservation-confirm').addEventListener('click', () => {
+        if (!cancellingId) return;
+        const id = cancellingId;
+        try {
+            repository.cancel(id);
+            render(); dialog.close();
+            announce(`${id} cancelled. Your reservation summary has been updated. This change is limited to this preview.`);
+        } catch (error) { get('my-reservation-cancel-error').textContent = error.message; get('my-reservation-cancel-error').hidden = false; }
+    });
+    render();
+})();
