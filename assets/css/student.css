@@ -1,0 +1,89 @@
+/* Reusable palette, type, and spacing for the Student Portal. */
+.student-portal {
+    --portal-paper: #f4f1e9;
+    --portal-surface: #faf8f2;
+    --portal-ink: #193d32;
+    --portal-muted: #62665b;
+    --portal-accent: #214e3d;
+    --portal-accent-hover: #15382b;
+    --portal-border: #cdcdbd;
+    --portal-error: #a12d30;
+    --portal-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --portal-sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+    --space-1: .5rem;
+    --space-2: 1rem;
+    --space-3: 1.5rem;
+    --space-4: 2rem;
+    --space-5: 3rem;
+    --space-6: 4rem;
+    margin: 0;
+    background: var(--portal-paper);
+    color: var(--portal-ink);
+    font-family: var(--portal-sans);
+    line-height: 1.6;
+    accent-color: var(--portal-accent);
+    caret-color: var(--portal-accent);
+    scrollbar-color: var(--portal-border) var(--portal-paper);
+}
+.student-portal *, .student-portal *::before, .student-portal *::after { box-sizing: border-box; }
+.student-portal ::selection { background: #dce1ca; color: var(--portal-ink); }
+.student-portal [hidden] { display: none !important; }
+/* The quiet left rail frames the task; the form carries the visual weight. */
+.portal-shell { max-width: 1440px; min-height: 100vh; min-height: 100svh; margin: auto; padding: var(--space-4) clamp(24px, 6vw, 88px); display: flex; flex-direction: column; }
+.portal-header { display: flex; align-items: center; gap: 12px; }
+.portal-mark { width: 38px; height: 38px; flex-shrink: 0; }
+.portal-brand { display: block; font-size: 1.1rem; font-weight: 600; letter-spacing: -.02em; }
+.portal-context { display: block; margin-top: 3px; color: var(--portal-muted); font-size: .75rem; }
+.login-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 1; align-items: center; gap: clamp(40px, 6vw, 88px); padding: 64px 0 88px; }
+.library-study { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 60px 0; }
+/* A subject-organized reference shelf, built from flat book-spine geometry. */
+.library-shelf { width: 100%; max-width: 420px; }
+.shelf-books { display: flex; align-items: flex-end; justify-content: center; gap: 5px; padding: 0 18px; }
+.shelf-book { position: relative; flex: 1 1 0; min-width: 0; height: 254px; background: #b7c2ae; color: #253e31; border: 1px solid #8e9e86; padding: 20px 0 50px; display: flex; align-items: center; flex-direction: column; }
+.shelf-book::before { content: ''; position: absolute; inset: 0 auto 0 5px; border-left: 1px solid currentColor; opacity: .18; }
+.shelf-book span { writing-mode: vertical-rl; font-family: var(--portal-serif); font-size: 1rem; letter-spacing: .02em; }
+.shelf-book i { position: absolute; bottom: 17px; width: 20px; height: 19px; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; opacity: .5; }
+.volume-literature { height: 266px; background: #344f3f; border-color: #344f3f; color: #f0ead9; }
+.volume-science { height: 288px; }
+.volume-history { height: 248px; background: #ded4bd; border-color: #baad93; color: #494937; }
+.volume-arts { height: 302px; background: #657962; border-color: #657962; color: #f5f0e3; }
+.volume-reference { height: 272px; background: #e4e1d3; border-color: #b7b8a6; }
+.volume-philosophy { height: 260px; background: #a6b39c; }
+.shelf-edge { height: 13px; border-top: 1px solid #9b9f8e; border-bottom: 1px solid #c5c5b5; background: #deded0; }
+.login-panel { border-left: 1px solid var(--portal-border); padding: 28px 0 28px clamp(40px, 7vw, 100px); min-width: 0; }
+.login-form-wrap { width: 100%; max-width: 400px; }
+.login-form-wrap h1 { font-family: var(--portal-serif); margin: 0 0 16px; font-size: clamp(2.5rem, 3.7vw, 3.5rem); line-height: 1.1; font-weight: 400; letter-spacing: -.035em; }
+.login-description { color: var(--portal-muted); font-size: .9rem; line-height: 1.7; max-width: 38ch; margin: 0 0 36px; }
+.field-group { margin-bottom: var(--space-3); }
+.student-portal .form-label { display: block; font-size: .78rem; font-weight: 600; margin-bottom: 9px; }
+.student-portal .form-control { display: block; width: 100%; background: var(--portal-surface); color: var(--portal-ink); border: 1px solid var(--portal-border); border-radius: 0; min-height: 52px; padding: 12px 14px; font: inherit; font-size: .94rem; }
+.student-portal .form-control::placeholder { color: #737468; opacity: 1; }
+.student-portal .form-control:focus { border-color: var(--portal-accent); outline: 2px solid var(--portal-accent); outline-offset: 3px; box-shadow: none; }
+.student-portal .form-control[aria-invalid="true"] { border-color: var(--portal-error); }
+.password-field { position: relative; }
+.password-field .form-control { padding-right: 76px; }
+.password-toggle { position: absolute; right: 5px; top: 4px; min-height: 44px; min-width: 60px; padding: 6px 10px; background: transparent; color: var(--portal-accent); border: 0; font: inherit; font-size: .75rem; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.password-toggle:hover { background: #e5e9dd; }
+.student-portal button:focus-visible { outline: 2px solid var(--portal-accent); outline-offset: 4px; }
+.field-error { font-size: .78rem; margin: 8px 0 0; color: var(--portal-error); }
+.student-portal .login-button { display: flex; width: 100%; align-items: center; justify-content: space-between; min-height: 54px; padding: 13px 20px; margin-top: 32px; border: 1px solid var(--portal-accent); border-radius: 0; background: var(--portal-accent); color: var(--portal-surface); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; transition: background-color 180ms ease-out; }
+.student-portal .login-button:hover, .student-portal .login-button:active { background: var(--portal-accent-hover); border-color: var(--portal-accent-hover); }
+.student-portal .login-button:disabled { opacity: .6; cursor: not-allowed; }
+.login-status { background: #e4eadc; color: var(--portal-ink); padding: 14px 16px; margin-top: 20px; font-size: .85rem; }
+.preview-note { font-size: .7rem; color: var(--portal-muted); line-height: 1.7; margin: 24px 0 0; max-width: 40ch; }
+@media (min-width: 768px) and (max-width: 1023px) {
+    .login-layout { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: 32px; }
+    .login-panel { padding-left: 36px; }
+    .shelf-books { gap: 3px; padding: 0 6px; }
+    .shelf-book span { font-size: .83rem; }
+}
+@media (max-width: 767px) {
+    .portal-shell { padding: 24px; }
+    .portal-header { padding-bottom: 24px; border-bottom: 1px solid var(--portal-border); }
+    .login-layout { grid-template-columns: 1fr; gap: 0; padding: 48px 0; align-content: center; }
+    .library-study { display: none; }
+    .login-panel { border-left: 0; padding: 0; }
+    .login-form-wrap { max-width: 440px; margin: auto; }
+    .login-form-wrap h1 { margin-bottom: 16px; font-size: clamp(2.5rem, 9vw, 3.5rem); }
+}
+@media (prefers-reduced-motion: reduce) { .student-portal .login-button { transition: none; } }
