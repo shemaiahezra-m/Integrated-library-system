@@ -141,3 +141,50 @@
     .admin-navigation button span { display: none; }
     .dashboard-section-heading { align-items: flex-start; }
 }
+
+/* Book management: compact records and focused native dialogs. */
+.management-add.library-primary-button { width: auto; margin: 0; min-height: 44px; }
+.management-preview-note { margin: -12px 0 28px; color: var(--library-muted); font-size: .75rem; }
+.management-filters { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 20px; align-items: end; padding-bottom: 20px; border-bottom: 1px solid var(--library-border); }
+.management-filters .library-field { margin: 0; min-width: 0; }
+.book-management-page select, .management-dialog textarea { width: 100%; min-height: 52px; padding: 12px; border: 1px solid var(--library-border); border-radius: 0; background: var(--library-surface); color: var(--library-ink); font: inherit; font-size: .9rem; }
+.management-text-button { min-height: 44px; padding: 10px 0; background: transparent; border: 0; color: var(--library-accent); font: inherit; font-size: .78rem; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.management-table { min-width: 850px; margin-top: 16px; }
+.management-table tbody th { width: 29%; }
+.management-book-identity { display: flex; align-items: center; gap: 14px; }
+.management-mini-cover { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; width: 52px; min-width: 52px; min-height: 76px; padding: 8px 6px; background: var(--library-ink); color: var(--library-paper); border: 1px solid #54705f; font-family: var(--library-serif); font-size: .6rem; line-height: 1.2; overflow-wrap: anywhere; }
+.management-mini-cover::after { content: ''; border-top: 1px solid currentColor; width: 20px; }
+.management-mini-cover.is-landscape { background: #d2d6bf; color: #263e30; border-color: #9aa68e; }
+.management-book-title { display: block; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
+.management-book-author { display: block; color: var(--library-muted); margin-top: 5px; font-size: .75rem; overflow-wrap: anywhere; }
+.management-table td { max-width: 200px; overflow-wrap: anywhere; }
+.management-isbn { font-variant-numeric: tabular-nums; }
+.management-copy-status { display: block; font-size: .62rem; margin-top: 5px; color: var(--library-muted); }
+.management-no-copies { color: #775231; }
+.management-row-actions { display: flex; gap: 12px; }
+.management-row-actions button { padding: 8px 2px; min-height: 44px; background: transparent; color: var(--library-accent); border: 0; text-decoration: underline; text-underline-offset: 4px; font: inherit; font-size: .73rem; cursor: pointer; }
+.management-row-actions .management-delete { color: var(--library-error); }
+.management-empty { padding: 60px 0; }
+.management-empty h2, .management-dialog h2 { font-family: var(--library-serif); font-size: 2rem; font-weight: 400; line-height: 1.2; letter-spacing: -.025em; margin: 0 0 14px; }
+.management-empty p, .management-dialog > p { color: var(--library-muted); font-size: .85rem; margin: 0 0 28px; }
+.management-dialog { width: min(700px, calc(100% - 32px)); max-height: calc(100dvh - 48px); overflow-y: auto; padding: clamp(24px, 4vw, 40px); background: var(--library-paper); color: var(--library-ink); border: 1px solid var(--library-border); }
+.management-dialog::backdrop { background: #102b22a6; }
+.management-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.management-form-grid .library-field { margin: 0; min-width: 0; }
+.management-field-wide { grid-column: 1 / -1; }
+.management-dialog textarea { resize: vertical; }
+.management-dialog textarea:focus { outline: 2px solid var(--library-accent); outline-offset: 3px; }
+.management-dialog textarea[aria-invalid="true"] { border-color: var(--library-error); }
+.management-dialog-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 28px; }
+.management-dialog-actions .library-primary-button { width: auto; margin: 0; min-height: 46px; }
+.management-secondary-button, .management-danger-button { min-height: 46px; padding: 10px 20px; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--library-border); color: var(--library-accent); background: var(--library-surface); }
+.management-danger-button { background: var(--library-error); color: var(--library-surface); border-color: var(--library-error); }
+.management-secondary-button:hover { border-color: var(--library-accent); }
+.management-danger-button:hover { background: #842326; }
+.management-delete-dialog { max-width: 470px; }
+@media (max-width: 600px) {
+    .management-filters { grid-template-columns: 1fr; gap: 16px; }
+    .management-text-button { justify-self: start; }
+    .management-form-grid { grid-template-columns: 1fr; }
+    .management-dialog-actions { flex-wrap: wrap; }
+}

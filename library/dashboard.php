@@ -48,7 +48,7 @@ function escapeDashboardText(string $value): string
             </div>
             <nav class="admin-navigation" aria-label="Admin navigation">
                 <a href="dashboard.php" aria-current="page">Dashboard</a>
-                <button type="button" data-admin-preview="Book management">Books <span>Coming next</span></button>
+                <a href="books.php">Books</a>
                 <button type="button" data-admin-preview="Reservation management">Reservations <span>Coming next</span></button>
             </nav>
             <p class="admin-sidebar-note">Admin workspace</p>
@@ -70,8 +70,8 @@ function escapeDashboardText(string $value): string
                 <h2 id="quick-actions-title">Quick Actions</h2>
                 <div class="admin-action-list">
                     <a href="#recent-reservations" id="review-pending">Review pending <span><?= $pending ?></span></a>
-                    <button type="button" data-admin-preview="Adding books">Add book</button>
-                    <button type="button" data-admin-preview="Book management">Manage books</button>
+                    <a href="books.php?add=1">Add book</a>
+                    <a href="books.php">Manage books</a>
                 </div>
             </section>
             <div class="dashboard-content-grid">

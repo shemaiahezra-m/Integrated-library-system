@@ -99,3 +99,175 @@
     window.addEventListener('pageshow', filterReservations);
     filterReservations();
 })();
+
+// Book management: an in-memory adapter keeps future API replacement localized.
+(() => {
+    const source = document.getElementById('management-mock-data');
+    if (!source) return;
+    let records = JSON.parse(source.textContent);
+    let nextId = Math.max(0, ...records.map(book => book.id)) + 1;
+    const repository = {
+        list: () => records.map(book => ({ ...book })),
+        save(book) {
+            if (book.id === null) {
+                records.push({ ...book, id: nextId++, available: book.total, cover: 'reading' });
+            } else {
+                records = records.map(current => current.id === book.id
+                    ? { ...current, ...book, available: book.total - (current.total - current.available) }
+                    : current);
+            }
+        },
+        remove(id) { records = records.filter(book => book.id !== id); }
+    };
+    const get = id => document.getElementById(id);
+    const search = get('management-search');
+    const category = get('management-category');
+    const rows = get('management-book-rows');
+    const count = get('management-result-count');
+    const empty = get('management-empty');
+    const status = get('book-management-status');
+    const editor = get('book-editor');
+    const form = get('book-editor-form');
+    const deletion = get('book-delete-dialog');
+    const keys = ['title', 'author', 'isbn', 'publisher', 'year', 'category', 'description', 'total'];
+    let editingId = null;
+    let deletingId = null;
+    let submitted = false;
+    let returnFocus = null;
+    const normalize = value => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const normalizeIsbn = value => value.replace(/[\s-]/g, '').toUpperCase();
+    const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+    function announce(message) {
+        status.textContent = message;
+        status.hidden = false;
+    }
+    function render() {
+        const all = repository.list();
+        const previousCategory = category.value;
+        const categories = [...new Set(all.map(book => book.category))].sort();
+        if (previousCategory && !categories.includes(previousCategory)) categories.push(previousCategory);
+        category.innerHTML = '<option value="">All categories</option>' + categories.map(value => `<option value="${escape(value)}">${escape(value)}</option>`).join('');
+        category.value = previousCategory;
+        const query = normalize(search.value);
+        const isbnQuery = normalizeIsbn(search.value);
+        const filtered = all.filter(book => (!category.value || book.category === category.value)
+            && (!query || normalize(book.title).includes(query) || normalize(book.author).includes(query)
+                || (isbnQuery.length > 0 && normalizeIsbn(book.isbn).includes(isbnQuery))));
+        rows.innerHTML = filtered.map(book => `<tr>
+            <th scope="row"><div class="management-book-identity"><span class="management-mini-cover ${book.cover === 'landscape' ? 'is-landscape' : ''}" role="img" aria-label="Illustrative cover of ${escape(book.title)}"><span aria-hidden="true">${escape(book.title)}</span></span><span><span class="management-book-title">${escape(book.title)}</span><span class="management-book-author">${escape(book.author)}</span></span></div></th>
+            <td class="management-isbn">${escape(book.isbn)}</td>
+            <td>${escape(book.category)}<span class="management-copy-status">${book.year}</span></td>
+            <td>${book.total}</td><td>${book.available}<span class="management-copy-status ${book.available === 0 ? 'management-no-copies' : ''}">${book.available > 0 ? 'Available' : 'Unavailable'}</span></td>
+            <td><div class="management-row-actions"><button type="button" data-edit-book="${book.id}" aria-label="Edit ${escape(book.title)}">Edit</button><button type="button" class="management-delete" data-delete-book="${book.id}" aria-label="Delete ${escape(book.title)}">Delete</button></div></td>
+        </tr>`).join('');
+        count.textContent = `${filtered.length} of ${all.length} ${all.length === 1 ? 'book' : 'books'}`;
+        get('management-table-wrap').hidden = filtered.length === 0;
+        empty.hidden = filtered.length !== 0;
+        get('management-empty-title').textContent = all.length === 0 ? 'No books registered.' : 'No matching books.';
+        get('management-empty-message').textContent = all.length === 0 ? 'Add a book to start your collection.' : 'Try another search or clear your filters.';
+        get('management-clear').hidden = search.value === '' && category.value === '';
+    }
+    function clearErrors() {
+        keys.forEach(key => {
+            get(`book-${key}`).removeAttribute('aria-invalid');
+            get(`book-${key}-error`).hidden = true;
+        });
+    }
+    function openEditor(book, trigger) {
+        editingId = book ? book.id : null;
+        returnFocus = trigger;
+        submitted = false;
+        form.reset();
+        clearErrors();
+        keys.forEach(key => { get(`book-${key}`).value = book ? String(book[key]) : ''; });
+        get('book-editor-title').textContent = book ? 'Edit Book' : 'Add Book';
+        get('book-editor-note').textContent = book
+            ? `All fields are required. ${book.total - book.available} copies are currently unavailable; changing the total preserves this count.`
+            : 'All fields are required. New copies are available immediately in this preview.';
+        editor.showModal();
+        get('book-title').focus();
+    }
+    function validate() {
+        const values = Object.fromEntries(keys.map(key => [key, get(`book-${key}`).value.trim()]));
+        const errors = {};
+        keys.forEach(key => {
+            if (!values[key]) errors[key] = 'Complete this field.';
+            else if (!get(`book-${key}`).validity.valid) errors[key] = 'Enter a value within the allowed range or length.';
+        });
+        values.isbn = normalizeIsbn(values.isbn);
+        if (!/^(?:\d{13}|\d{9}[\dX])$/.test(values.isbn)) errors.isbn = 'Enter a 10- or 13-character ISBN. Spaces and hyphens are allowed.';
+        if (repository.list().some(book => book.id !== editingId && normalizeIsbn(book.isbn) === values.isbn)) errors.isbn = 'A book with this ISBN already exists. Edit that record instead.';
+        values.year = Number(values.year);
+        values.total = Number(values.total);
+        if (!Number.isInteger(values.year) || values.year < 1 || values.year > 9999) errors.year = 'Enter a whole year between 1 and 9999.';
+        if (!Number.isInteger(values.total) || values.total < 0 || values.total > 1000000) errors.total = 'Enter a whole copy count between 0 and 1,000,000.';
+        const original = repository.list().find(book => book.id === editingId);
+        if (original && values.total < original.total - original.available) errors.total = `Total copies cannot be less than the ${original.total - original.available} copies currently unavailable.`;
+        keys.forEach(key => {
+            get(`book-${key}`).setAttribute('aria-invalid', String(Boolean(errors[key])));
+            const error = get(`book-${key}-error`);
+            error.textContent = errors[key] || '';
+            error.hidden = !errors[key];
+        });
+        return { values, errors };
+    }
+    function restoreFocus() {
+        // Row buttons are recreated after changes; use the stable Add Book control.
+        (returnFocus && returnFocus.isConnected ? returnFocus : get('add-book')).focus();
+    }
+    get('add-book').disabled = false;
+    search.disabled = false;
+    category.disabled = false;
+    get('add-book').addEventListener('click', event => openEditor(null, event.currentTarget));
+    search.addEventListener('input', render);
+    category.addEventListener('change', render);
+    get('management-filters').addEventListener('submit', event => { event.preventDefault(); render(); });
+    get('management-clear').addEventListener('click', () => { search.value = ''; category.value = ''; render(); search.focus(); });
+    rows.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        const id = Number(button.dataset.editBook || button.dataset.deleteBook);
+        const book = repository.list().find(record => record.id === id);
+        if (!book) return;
+        if (button.dataset.editBook) openEditor(book, button);
+        else {
+            deletingId = id;
+            returnFocus = button;
+            get('book-delete-description').textContent = `Delete “${book.title}” and its ${book.total} physical copies from this mock collection? This cannot be undone on this page.`;
+            deletion.showModal();
+            get('book-delete-cancel').focus();
+        }
+    });
+    get('book-editor-cancel').addEventListener('click', () => editor.close());
+    get('book-delete-cancel').addEventListener('click', () => deletion.close());
+    editor.addEventListener('close', restoreFocus);
+    deletion.addEventListener('close', restoreFocus);
+    form.addEventListener('input', () => { if (submitted) validate(); });
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        submitted = true;
+        const { values, errors } = validate();
+        const firstError = keys.find(key => errors[key]);
+        if (firstError) { get(`book-${firstError}`).focus(); return; }
+        repository.save({ ...values, id: editingId });
+        // Show the saved record even if the previous filters would hide it.
+        search.value = ''; category.value = '';
+        render();
+        editor.close();
+        announce(`“${values.title}” ${editingId === null ? 'added' : 'updated'} in this preview. Changes reset on reload.`);
+    });
+    get('book-delete-confirm').addEventListener('click', () => {
+        const book = repository.list().find(record => record.id === deletingId);
+        if (!book) return;
+        repository.remove(deletingId);
+        deletingId = null;
+        render();
+        deletion.close();
+        announce(`“${book.title}” deleted from this preview.`);
+    });
+    document.querySelectorAll('[data-admin-preview]').forEach(button => {
+        button.addEventListener('click', () => announce(`${button.dataset.adminPreview} is not implemented yet.`));
+    });
+    render();
+    if (new URLSearchParams(window.location.search).get('add') === '1') openEditor(null, get('add-book'));
+})();
