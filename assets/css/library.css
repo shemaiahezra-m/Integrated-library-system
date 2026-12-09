@@ -1,0 +1,66 @@
+/* Library staff foundation: aligned with the Student Portal, scoped independently. */
+.library-app {
+    --library-paper: #f4f1e9;
+    --library-surface: #faf8f2;
+    --library-ink: #193d32;
+    --library-accent: #214e3d;
+    --library-accent-hover: #15382b;
+    --library-muted: #62665b;
+    --library-border: #cdcdbd;
+    --library-error: #a12d30;
+    --library-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --library-sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+    --library-space-1: .5rem;
+    --library-space-2: 1rem;
+    --library-space-3: 1.5rem;
+    --library-space-4: 2rem;
+    --library-space-5: 3rem;
+    margin: 0;
+    background: var(--library-paper);
+    color: var(--library-ink);
+    font-family: var(--library-sans);
+    line-height: 1.6;
+    accent-color: var(--library-accent);
+    caret-color: var(--library-accent);
+    scrollbar-color: var(--library-border) var(--library-paper);
+}
+.library-app *, .library-app *::before, .library-app *::after { box-sizing: border-box; }
+.library-app [hidden] { display: none !important; }
+.library-app ::selection { background: #dce1ca; color: var(--library-ink); }
+.library-shell { max-width: 1440px; min-height: 100vh; min-height: 100svh; margin: auto; padding: var(--library-space-4) clamp(24px, 6vw, 88px); display: flex; flex-direction: column; }
+.library-header { display: flex; align-items: center; gap: 14px; padding-bottom: 26px; border-bottom: 1px solid var(--library-border); }
+.library-mark { flex-shrink: 0; }
+.library-brand { font-size: 1.05rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.4; }
+.admin-login { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: start; gap: clamp(36px, 5vw, 72px); width: 100%; max-width: 890px; margin: auto; padding: 72px 0 104px; }
+.admin-login-heading { padding-top: 10px; }
+.admin-login-heading h1 { font-family: var(--library-serif); font-size: clamp(2.5rem, 3.5vw, 3.3rem); font-weight: 400; line-height: 1.08; letter-spacing: -.035em; margin: 0 0 20px; }
+.admin-login-heading p { max-width: 25ch; font-size: .88rem; color: var(--library-muted); margin: 0; }
+.admin-login-panel { min-width: 0; padding: 8px 0 8px clamp(32px, 4vw, 56px); border-left: 1px solid var(--library-border); }
+.library-field { margin-bottom: var(--library-space-3); }
+.library-field label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: 9px; }
+.library-field input { display: block; width: 100%; min-height: 52px; padding: 12px 14px; font: inherit; font-size: 1rem; color: var(--library-ink); background: var(--library-surface); border: 1px solid var(--library-border); border-radius: 0; }
+.library-field input:focus { outline: 2px solid var(--library-accent); outline-offset: 3px; border-color: var(--library-accent); }
+.library-field input[aria-invalid="true"] { border-color: var(--library-error); }
+.library-password-field { position: relative; }
+.library-password-field input { padding-right: 76px; }
+.library-password-toggle { position: absolute; right: 4px; top: 4px; min-width: 60px; min-height: 44px; padding: 6px 10px; font: inherit; font-size: .75rem; color: var(--library-accent); background: transparent; border: 0; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.library-password-toggle:hover { background: #e5e9dd; }
+.library-app button:focus-visible { outline: 2px solid var(--library-accent); outline-offset: 4px; }
+.library-field-error { font-size: .78rem; color: var(--library-error); margin: 8px 0 0; }
+.library-primary-button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 52px; margin-top: var(--library-space-4); padding: 13px 18px; background: var(--library-accent); color: var(--library-surface); border: 1px solid var(--library-accent); border-radius: 0; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; transition: background-color 160ms ease-out; }
+.library-primary-button:hover, .library-primary-button:active { background: var(--library-accent-hover); border-color: var(--library-accent-hover); }
+.library-primary-button:disabled { opacity: .6; cursor: not-allowed; }
+.library-preview-note { font-size: .7rem; color: var(--library-muted); margin: 18px 0 0; }
+.library-status { background: #e4eadc; color: var(--library-ink); font-size: .85rem; padding: 14px 16px; margin-top: 20px; }
+@media (max-width: 767px) {
+    .library-shell { padding: 24px; }
+    .library-header { gap: 10px; padding-bottom: 22px; }
+    .library-brand { font-size: .95rem; }
+    .library-mark { width: 32px; height: 32px; }
+    .admin-login { grid-template-columns: 1fr; max-width: 440px; gap: 32px; padding: 48px 0; }
+    .admin-login-heading { padding-top: 0; }
+    .admin-login-heading h1 { margin-bottom: 14px; }
+    .admin-login-heading p { max-width: none; }
+    .admin-login-panel { border-left: 0; padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .library-primary-button { transition: none; } }
