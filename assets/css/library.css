@@ -212,3 +212,29 @@
 .inventory-locked-note { color: var(--library-muted); font-size: .7rem; }
 .inventory-page select:focus-visible { outline: 2px solid var(--library-accent); outline-offset: 3px; }
 .inventory-page [aria-invalid="true"] { border-color: var(--library-error); }
+
+/* Reservation processing extends the shared circulation workspace. */
+.reservation-management-page .dashboard-heading h1 { font-size: clamp(2rem, 3vw, 2.6rem); }
+.reservation-search-form { margin-top: 28px; }
+.reservation-management-page select { width: 100%; min-height: 52px; padding: 12px; background: var(--library-surface); color: var(--library-ink); border: 1px solid var(--library-border); border-radius: 0; font: inherit; font-size: .85rem; }
+.reservation-management-table { margin-top: 16px; min-width: 980px; }
+.reservation-management-table tbody th { width: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reservation-management-table td { max-width: 230px; }
+.reservation-management-table .admin-cell-detail { white-space: normal; }
+.reservation-management-table .management-row-actions { flex-wrap: wrap; gap: 2px 12px; }
+.reservation-state { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-size: .73rem; }
+.reservation-state::before { content: ''; width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
+.reservation-state--pending { color: #775231; }
+.reservation-state--approved { color: var(--library-accent); }
+.reservation-state--rejected { color: #8b3535; }
+.reservation-state--cancelled { color: var(--library-muted); }
+.reservation-detail-panel { margin-top: 36px; }
+.reservation-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 4px 0 24px; }
+.reservation-detail-grid div { min-width: 0; }
+.reservation-detail-grid dt { color: var(--library-muted); font-size: .72rem; margin-bottom: 6px; }
+.reservation-detail-grid dd { margin: 0; font-size: .85rem; overflow-wrap: anywhere; }
+.reservation-detail-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.reservation-detail-actions .library-primary-button { width: auto; margin: 0; min-height: 46px; }
+.reservation-closed-note { color: var(--library-muted); font-size: .78rem; margin: 0; }
+@media (max-width: 767px) { .reservation-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 479px) { .reservation-detail-grid { grid-template-columns: 1fr; gap: 18px; } }

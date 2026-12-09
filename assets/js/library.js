@@ -403,3 +403,127 @@
     document.querySelectorAll('[data-admin-preview]').forEach(button => button.addEventListener('click', () => announce(`${button.dataset.adminPreview} is not implemented yet.`)));
     render();
 })();
+
+// Reservation requests: Pending -> Approved / Rejected only, with explicit confirmation.
+(() => {
+    const source = document.getElementById('reservation-mock-data');
+    if (!source) return;
+    const seed = JSON.parse(source.textContent);
+    let records = seed.reservations;
+    const states = ['Pending', 'Approved', 'Rejected', 'Cancelled'];
+    const repository = {
+        list: () => records.map(record => ({ ...record })),
+        find: id => records.find(record => record.id === id),
+        transition(id, status) {
+            const current = this.find(id);
+            if (!current) throw new Error('This reservation could not be found.');
+            if (current.status !== 'Pending') throw new Error('Only Pending reservations can be approved or rejected.');
+            if (!['Approved', 'Rejected'].includes(status)) throw new Error('Choose Approve or Reject for this pending request.');
+            records = records.map(record => record.id === id ? { ...record, status } : record);
+        }
+    };
+    const get = id => document.getElementById(id);
+    const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+    const normalize = value => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const dateFormatter = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric' });
+    const timeFormatter = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
+    const bookFor = record => seed.books.find(book => book.id === record.bookId);
+    const statusMarkup = status => `<span class="reservation-state reservation-state--${status.toLowerCase()}">${escape(status)}</span>`;
+    const search = get('reservation-search');
+    const filter = get('reservation-status-filter');
+    const panel = get('reservation-detail-panel');
+    const dialog = get('reservation-confirm-dialog');
+    let selectedId = null;
+    let confirmation = null;
+    let returnFocus = null;
+    function announce(message) { get('reservation-feedback').textContent = message; get('reservation-feedback').hidden = false; }
+    function actionButtons(record, detail = false) {
+        if (record.status !== 'Pending') return detail ? '<p class="reservation-closed-note">This request has been processed. No further status actions are available.</p>' : '';
+        return `<button type="button" class="${detail ? 'library-primary-button' : ''}" data-reservation-id="${escape(record.id)}" data-reservation-action="Approved" aria-label="Approve ${escape(record.id)}">Approve</button><button type="button" class="${detail ? 'management-danger-button' : 'management-delete'}" data-reservation-id="${escape(record.id)}" data-reservation-action="Rejected" aria-label="Reject ${escape(record.id)}">Reject</button>`;
+    }
+    function renderDetails() {
+        const record = repository.find(selectedId);
+        panel.hidden = !record;
+        if (!record) return;
+        const book = bookFor(record);
+        get('reservation-detail-title').textContent = record.id;
+        const fields = [
+            ['Student name', record.studentName], ['Student ID', record.studentId], ['Email', record.email],
+            ['Book title', book.title], ['Author', book.author], ['ISBN', book.isbn],
+            ['Requested (Philippine time)', `${dateFormatter.format(new Date(record.requestedAt))}, ${timeFormatter.format(new Date(record.requestedAt))}`], ['Copies requested', '1']
+        ];
+        get('reservation-detail-content').innerHTML = `<dl class="reservation-detail-grid">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}<div><dt>Status</dt><dd>${statusMarkup(record.status)}</dd></div></dl><div class="reservation-detail-actions">${actionButtons(record, true)}</div>`;
+    }
+    function render() {
+        const all = repository.list();
+        const metrics = [['Total Reservations', all.length], ...states.map(status => [status, all.filter(record => record.status === status).length])];
+        get('reservation-metrics').innerHTML = metrics.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+        const query = normalize(search.value);
+        const filtered = all.filter(record => (!filter.value || record.status === filter.value) && (!query || [record.id, record.studentName, record.studentId, bookFor(record).title].some(value => normalize(value).includes(query)))).sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
+        get('reservation-rows').innerHTML = filtered.map(record => `<tr><th scope="row">${escape(record.id)}</th><td>${escape(record.studentName)}<span class="admin-cell-detail">${escape(record.studentId)}</span></td><td>${escape(bookFor(record).title)}</td><td><time datetime="${escape(record.requestedAt)}">${escape(dateFormatter.format(new Date(record.requestedAt)))}</time></td><td>${statusMarkup(record.status)}</td><td><div class="management-row-actions"><button id="reservation-view-${escape(record.id)}" type="button" data-reservation-view="${escape(record.id)}" aria-label="View ${escape(record.id)}">Details</button>${actionButtons(record)}</div></td></tr>`).join('');
+        get('reservation-result-count').textContent = `${filtered.length} of ${all.length} reservations${filter.value ? ` · ${filter.value}` : ''}`;
+        get('reservation-table-wrap').hidden = filtered.length === 0;
+        get('reservation-empty').hidden = filtered.length !== 0;
+        get('reservation-empty-title').textContent = all.length === 0 ? 'No reservations yet.' : 'No matching reservations.';
+        get('reservation-empty-message').textContent = all.length === 0 ? 'Student reservation requests will appear here.' : 'Try another search or clear your filters.';
+        get('reservation-clear').hidden = search.value === '' && filter.value === '';
+        renderDetails();
+    }
+    function onAction(event) {
+        const view = event.target.closest('[data-reservation-view]');
+        if (view) {
+            selectedId = view.dataset.reservationView;
+            renderDetails();
+            get('reservation-detail-title').focus();
+            return;
+        }
+        const action = event.target.closest('[data-reservation-action]');
+        if (!action) return;
+        const record = repository.find(action.dataset.reservationId);
+        const status = action.dataset.reservationAction;
+        if (!record || record.status !== 'Pending' || !['Approved', 'Rejected'].includes(status)) {
+            announce('Only Pending requests can be approved or rejected.');
+            return;
+        }
+        confirmation = { id: record.id, status };
+        returnFocus = action;
+        get('reservation-confirm-title').textContent = `${status === 'Approved' ? 'Approve' : 'Reject'} reservation?`;
+        get('reservation-confirm-description').textContent = `${record.id} · ${record.studentName} · ${bookFor(record).title}. Change this request from Pending to ${status}? This cannot be undone in this preview.`;
+        get('reservation-confirm-error').hidden = true;
+        get('reservation-confirm-action').textContent = status === 'Approved' ? 'Approve reservation' : 'Reject reservation';
+        get('reservation-confirm-action').className = status === 'Approved' ? 'library-primary-button' : 'management-danger-button';
+        dialog.showModal();
+        get('reservation-confirm-cancel').focus();
+    }
+    search.disabled = false; filter.disabled = false;
+    search.addEventListener('input', render);
+    filter.addEventListener('change', render);
+    get('reservation-search-form').addEventListener('submit', event => { event.preventDefault(); render(); });
+    get('reservation-clear').addEventListener('click', () => { search.value = ''; filter.value = ''; render(); search.focus(); });
+    get('reservation-rows').addEventListener('click', onAction);
+    get('reservation-detail-content').addEventListener('click', onAction);
+    get('reservation-detail-close').addEventListener('click', () => {
+        const trigger = get(`reservation-view-${selectedId}`);
+        selectedId = null; panel.hidden = true;
+        (trigger || search).focus();
+    });
+    get('reservation-confirm-cancel').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+        confirmation = null;
+        (returnFocus && returnFocus.isConnected ? returnFocus : (selectedId ? get('reservation-detail-title') : search)).focus();
+    });
+    get('reservation-confirm-action').addEventListener('click', () => {
+        if (!confirmation) return;
+        const { id, status } = confirmation;
+        try {
+            repository.transition(id, status);
+            render();
+            dialog.close();
+            announce(`${id} ${status.toLowerCase()}. Reservation totals have been updated. This change is limited to this preview.`);
+        } catch (error) {
+            get('reservation-confirm-error').textContent = error.message;
+            get('reservation-confirm-error').hidden = false;
+        }
+    });
+    render();
+})();

@@ -26,7 +26,7 @@ $books = [
                 <a href="dashboard.php">Dashboard</a>
                 <a href="books.php" aria-current="page">Books</a>
                 <a href="inventory.php">Inventory</a>
-                <button type="button" data-admin-preview="Reservation management">Reservations <span>Coming next</span></button>
+                <a href="reservations.php">Reservations</a>
             </nav>
             <p class="admin-sidebar-note">Admin workspace</p>
         </aside>
